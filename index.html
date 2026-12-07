@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>U.S. Healthcare Money Flow — Interactive 3-Stage Sankey (2026)</title>
-  <meta name="description" content="Follow every dollar of the $6.02T U.S. healthcare system (2026 CMS data): Original Sponsors -> Final Payers -> De-Duplicated End-Use Sectors." />
-  <meta property="og:title" content="U.S. Healthcare Money Flow — Interactive 3-Stage Sankey (2026)" />
-  <meta property="og:description" content="Interactive 3-stage Sankey mapping all $6.02T of U.S. healthcare spending with 100% flow conservation and zero double-counting." />
+  <title>U.S. Healthcare Money Flow — Interactive 4-Stage Sankey (2026)</title>
+  <meta name="description" content="Follow every dollar of the $6.02T U.S. healthcare system (2026 CMS data): Sponsors -> Payers -> End-Use Sectors -> Inside Hospital, Physician & Rx P&Ls." />
+  <meta property="og:title" content="U.S. Healthcare Money Flow — Interactive 4-Stage Sankey (2026)" />
+  <meta property="og:description" content="Interactive 4-stage Sankey mapping all $6.02T of U.S. healthcare spending from funding sponsors down to Hospital, Physician & Rx P&L cost structures." />
   <meta property="og:type" content="website" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -160,6 +160,47 @@
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-4" id="inspector-section">
       <div class="lg:col-span-2 rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3" id="node-breakdown-card"></div>
       <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3" id="founder-lens-card"></div>
+    </section>
+
+    <!-- STAGE 4: INSIDE EACH SECTOR DRILL-DOWN SANKEY -->
+    <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-4" id="stage4-section">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3 pb-3 border-b border-[var(--border)]">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">
+              Stage 4 · Inside the P&amp;L
+            </span>
+            <span class="text-xs text-[var(--muted-foreground)]" id="stage4-source-badge">
+              AHA 2026 Cost of Caring • MGMA • BRG/DCI • CMS NHEA Sub-Accounts
+            </span>
+          </div>
+          <h2 class="text-base sm:text-lg font-bold text-[var(--foreground)]" id="stage4-title">
+            Inside Hospital Care: Where Does Every Revenue Dollar Actually Go?
+          </h2>
+          <p class="text-xs text-[var(--muted-foreground)] max-w-3xl" id="stage4-subtitle">
+            Click any sector tab below (or click any Stage 3 bar in the top chart) to unpack its internal cost structure, margins, and B2B startup attack surfaces.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5" id="stage4-tabs"></div>
+      </div>
+
+      <!-- Stage 4 Callout Banner (Key Sector Economic Paradox / Benchmark) -->
+      <div id="stage4-callout" class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-3 text-xs text-[var(--muted-foreground)]"></div>
+
+      <!-- Stage 4 Interactive Mini-Sankey (Payers -> Selected Sector -> Stage 4 Expense/Sub-Sector) -->
+      <div class="w-full overflow-x-auto pb-1">
+        <div class="min-w-[860px]">
+          <div class="grid grid-cols-3 text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] px-2 mb-1">
+            <div class="text-left">Who Pays This Sector (Stage 2)</div>
+            <div class="text-center">Selected Sector (Stage 3)</div>
+            <div class="text-right">Stage 4 · Where the Money Goes Inside</div>
+          </div>
+          <div id="stage4-sankey" class="w-full relative"></div>
+        </div>
+      </div>
+
+      <!-- Stage 4 Line-Item Breakdown & Startup Attack Surface Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1" id="stage4-cards"></div>
     </section>
 
     <!-- Data Vintage & Methodology Note -->
@@ -881,9 +922,332 @@
         });
         el.addEventListener("click", () => {
           selectedNode = selectedNode === node.id ? null : node.id;
+          if (node.stage === 2 && STAGE4_DATA[node.id]) {
+            stage4Sector = node.id;
+          }
           renderAll();
         });
       });
+    }
+
+    // =========================================================================
+    // 4B. STAGE 4 SECTOR P&L / SUB-SECTOR DRILL-DOWN DATA & RENDERER
+    // =========================================================================
+    let stage4Sector = "Hospital Care";
+
+    const STAGE4_DATA = {
+      "Hospital Care": {
+        shortLabel: "Hospitals",
+        source: "AHA 2026 Cost of Caring Report (March 2026) • Kaufman Hall • CMS Hospital Cost Reports",
+        callout: "<strong>The Hospital P&amp;L Reality:</strong> Labor hit <strong>~60% of hospital expenses in 2025</strong> (up from 56% in 2024). Meanwhile, hospitals spent <strong>$43B/yr</strong> trying to collect owed insurer payments (including <strong>$18B fighting denials</strong>) and absorbed <strong>&gt;$100B in Medicare underpayments</strong> (83¢ on the dollar) — leaving a razor-thin <strong>~1.1% median operating margin</strong> (~2% weighted avg).",
+        items: [
+          { name: "Clinical Labor (RNs, Docs, Techs)", pct: 43, colorVar: "--chart-1", wedge: "AI Clinical Staffing & Nurse Scheduling", desc: "Bedside nurses, employed physicians (including ~$250K–$300K/yr physician-enterprise subsidies), therapists, pharmacists & contract/travel labor." },
+          { name: "Non-Clinical & Billing/RCM Labor", pct: 15, colorVar: "--chart-2", wedge: "Prime Wedge: Autonomous RCM & Denial AI", desc: "Massive revenue-cycle armies (coding, billing, prior auth, denials appeals, scheduling), hospital executives, IT & HR staff." },
+          { name: "Purchased Services, IT & Facility Ops", pct: 13, colorVar: "--chart-5", wedge: "Prime Wedge: AI Prior Auth & EHR Middleware", desc: "Epic/EHR licensing & IT, outsourced billing/anesthesia/ER staffing, malpractice insurance, utilities, food & environmental services." },
+          { name: "Medical Supplies & Surgical Implants", pct: 11, colorVar: "--chart-3", wedge: "Supply-Chain GPO & Implant Cost Analytics", desc: "Orthopedic/cardiac implants, surgical disposables, stents, catheters & consumables (expenses surged +9.9% in 2025 per AHA)." },
+          { name: "Inpatient & Part B Hospital Drugs", pct: 9, colorVar: "--chart-6", wedge: "340B Audit & Site-of-Care Infusion Steerage", desc: "High-cost oncology infusions, biologics & inpatient pharmacy (fastest-rising hospital input at +13.6% in 2025; huge 340B arbitrage)." },
+          { name: "Depreciation, Interest & Capital", pct: 7, colorVar: "--chart-4", wedge: "Outpatient ASC & Home-Hospital Shift", desc: "Debt service on hospital bonds, new inpatient towers, MRI/surgical robot CapEx & facility depreciation." },
+          { name: "Operating Margin / Net Surplus", pct: 2, colorVar: "--chart-3", wedge: "19pp Dispersion (Top 6–10% vs Bottom -5%)", desc: "Weighted avg ~2% (~1.1% median). ~80% of hospitals are non-profit, reinvesting surpluses into endowments, M&A, and campuses." }
+        ]
+      },
+      "Physician & Clinical": {
+        shortLabel: "Physicians & Clinics",
+        source: "CMS NHEA (74.7% Physician Offices / 25.3% Clinics, ASCs & Labs) • MGMA 2026 Cost Benchmarks • AMA",
+        callout: "<strong>Inside the $1.24T Physician &amp; Clinical Bucket:</strong> Split ~75% physician offices ($930B in 2026P) and ~25% freestanding clinics, ASCs &amp; diagnostic labs ($315B). <strong>84% of medical groups</strong> reported higher operating costs in 2026 (MGMA), with <strong>~13%–15% of total revenue consumed purely by billing, coding, and prior authorization</strong>.",
+        items: [
+          { name: "Physician & Clinician Comp", pct: 42, colorVar: "--chart-3", wedge: "AI Ambient Scribe & Clinician Leverage", desc: "Salaries, productivity bonuses (wRVUs) & benefits for MDs, DOs, Nurse Practitioners & Physician Assistants." },
+          { name: "Clinical Support Staff (RNs/MAs)", pct: 16, colorVar: "--chart-1", wedge: "AI Care Coordination & Clinical Triage", desc: "Medical assistants, clinic RNs, phlebotomists, imaging/lab technicians & care navigators." },
+          { name: "Billing, Prior Auth & Admin Staff", pct: 13, colorVar: "--chart-2", wedge: "Prime Wedge: CMS-0057 FHIR Prior Auth AI", desc: "Front desk, medical coders, prior-authorization coordinators, claims follow-up & practice managers — biggest AI automation ROI." },
+          { name: "Office Drugs, Supplies & Labs", pct: 13, colorVar: "--chart-6", wedge: "Buy-and-Bill Specialty Infusion & Lab Rails", desc: "Part B buy-and-bill drugs (oncology, retina, rheumatology), vaccines, diagnostic reagents & ASC surgical supplies." },
+          { name: "Rent, EHR/IT & Malpractice", pct: 11, colorVar: "--chart-5", wedge: "Modern AI-Native Practice OS & EHRs", desc: "Medical office leases, EHR/practice-management software, cloud telecom & medical malpractice insurance." },
+          { name: "Practice Profit / Partner Equity", pct: 5, colorVar: "--chart-4", wedge: "VBC Enablement & Independent Group Upside", desc: "Wide split: ~12%–18% EBITDA in PE-backed specialty/ASCs vs. ~0% or negative (hospital-subsidized) in FFS primary care." }
+        ]
+      },
+      "Retail Rx Drugs": {
+        shortLabel: "Retail Rx Drugs",
+        source: "CMS NHE Net Retail Spending • Berkeley Research Group (BRG) • Drug Channels Institute (2026)",
+        callout: "<strong>Crucial Accounting Note:</strong> CMS's Retail Rx total ($561B in 2026P) is <strong>NET of the $416B Gross-to-Net Rebate Bubble</strong> (manufacturer rebates to PBMs/insurers are already subtracted!). Below is who captures each net retail/mail/specialty pharmacy dollar — and excludes hospital/clinic-administered Part B drugs.",
+        items: [
+          { name: "Drug Manufacturers (Net Realized)", pct: 56, colorVar: "--chart-6", wedge: "Biosimilar Adoption & GLP-1 Step-Down", desc: "Net revenue kept by brand pharma & generic makers after ~51.7% avg brand gross-to-net rebates, 340B discounts & Medicaid statutory rebates." },
+          { name: "Retail, Mail & Specialty Pharmacies", pct: 24, colorVar: "--chart-3", wedge: "Cost-Plus Cash Pharmacy & Specialty Routing", desc: "Dispensing fees, store labor & specialty pharmacy gross margin (note: Big 3 PBMs own the largest specialty & mail-order pharmacies!)." },
+          { name: "PBMs & Middlemen (Retained Margin)", pct: 14, colorVar: "--chart-2", wedge: "Prime Wedge: Transparent PBM & ERISA Audit", desc: "Retained generic spread pricing, rebate admin/GPO fees, DIR/clawback fees & PBM-owned specialty pharmacy arbitrage (Big 3 = ~80% share)." },
+          { name: "Drug Wholesalers (Big 3 Dist.)", pct: 6, colorVar: "--chart-5", wedge: "Oligopoly Infrastructure (Low-Margin Scale)", desc: "McKesson, Cencora & Cardinal Health logistics, cold-chain biologics distribution & generic sourcing." }
+        ]
+      },
+      "Other Care (Home/SNF/Dental)": {
+        shortLabel: "Other Care",
+        source: "CMS National Health Expenditure Accounts (Exact Sub-Category Proportions)",
+        callout: "<strong>The $1.47T 'Hidden Giant' Beyond Hospitals &amp; Doctors:</strong> Nearly a quarter of all U.S. health spending sits in fragmented non-hospital care — led by Medicaid long-term care waivers, nursing homes, dental, home health (up +10.2%/yr), and out-of-pocket medical products.",
+        items: [
+          { name: "Community, Behavioral & HCBS Waivers", pct: 25, colorVar: "--chart-5", wedge: "Medicaid LTSS & Behavioral Health Ops", desc: "CMS 'Other Health, Residential & Personal Care': Medicaid home/community-based waivers, ambulance/EMS, behavioral residential & school health." },
+          { name: "Nursing Homes & SNFs (LTC)", pct: 17, colorVar: "--chart-4", wedge: "Hospital-at-Home (88% Cheaper than SNF)", desc: "Skilled nursing facilities & continuing-care retirement communities (heavily paid by Medicaid & private-pay households)." },
+          { name: "Dental Services", pct: 15, colorVar: "--chart-3", wedge: "AI Dental RCM, Insurance Verification & DSOs", desc: "Highly fragmented market with ~40%+ out-of-pocket cash pay — fast SaaS sales cycles compared to hospitals." },
+          { name: "Other Prof (PT, Optometry, Therapy)", pct: 14, colorVar: "--chart-1", wedge: "Specialty Virtual MSK & Mental Health", desc: "Physical/occupational therapists, optometrists, chiropractors, psychologists & independent behavioral clinicians." },
+          { name: "Home Health Care Agencies", pct: 13, colorVar: "--chart-6", wedge: "Prime Wedge: Home-Based VBC & Staffing AI", desc: "Fastest-growing post-acute care setting (+10.2% in 2024) as MA & Medicare push recovery out of SNFs into the home." },
+          { name: "DME, Eyewear & OTC Products", pct: 16, colorVar: "--chart-2", wedge: "Automated DME Prior Auth & Cash-Pay Rails", desc: "Durable medical equipment (CPAPs, CGMs, wheelchairs ~7%) + non-durable OTC drugs & medical supplies (~9%)." }
+        ]
+      },
+      "Insurer & Gov Admin/Profit": {
+        shortLabel: "Insurer & Gov Admin",
+        source: "CMS NHEA (Non-Medical Insurance Expenditures + Gov Admin) • NAIC Statutory Filings • KFF",
+        callout: "<strong>The Pure Administrative Toll Booth ($431.6B in 2026P):</strong> Remember — <strong>zero medical claims</strong> sit here. This is strictly what private insurers, MA/Medicaid MCOs, brokers, and government agencies keep to administer benefits, run prior auth, market plans, pay taxes, and earn underwriting profit.",
+        items: [
+          { name: "Insurer Claims, Prior Auth & IT Ops", pct: 52, colorVar: "--chart-2", wedge: "Prime Wedge: AI Claims Adjudication & FHIR", desc: "Core commercial, MA & Medicaid MCO administrative staff, legacy claims platforms, utilization management/prior auth & member call centers." },
+          { name: "Government Program Admin (CMS/State)", pct: 17, colorVar: "--chart-1", wedge: "State Medicaid Eligibility & Fraud AI", desc: "Exact CMS 2026P Gov Admin ($72.9B): federal Medicare FFS contractors (MACs), state Medicaid agencies & CHIP administration." },
+          { name: "Insurer Underwriting Profit & Taxes", pct: 16, colorVar: "--chart-6", wedge: "MLR Bypass via Vertical Services (Optum)", desc: "Health plan underwriting margin (~2%–4% of premiums due to ACA 80%/85% MLR floors), risk reserves & state/federal premium taxes." },
+          { name: "Broker Commissions & Sales/Marketing", pct: 15, colorVar: "--chart-4", wedge: "Transparent Benefit Procurement Platforms", desc: "Commercial benefits brokers, ACA/Medicare Advantage field marketing organizations (FMOs) & plan sales overhead." }
+        ]
+      },
+      "Public Health & R&D/CapEx": {
+        shortLabel: "Public Health & R&D",
+        source: "CMS National Health Expenditure Accounts (Exact Non-Personal Health Care Breakdown)",
+        callout: "<strong>Non-Personal Healthcare Infrastructure ($441.0B in 2026P):</strong> Capital poured into physical hospital/clinic construction, imaging/surgical equipment, federal/state public health surveillance, and non-commercial biomedical research (NIH — note: private pharma R&amp;D is recovered inside drug prices, not counted twice here!).",
+        items: [
+          { name: "Buildings, Clinics & Medical Equipment", pct: 42, colorVar: "--chart-4", wedge: "Outpatient ASC & Diagnostics Buildout", desc: "Capital investment in hospital renovations, freestanding ambulatory surgery centers, imaging machines & clinical IT infrastructure." },
+          { name: "Gov Public Health (CDC / State / Local)", pct: 40, colorVar: "--chart-1", wedge: "Public Health Surveillance & Bio-Data", desc: "Epidemiological surveillance, vaccination programs, public health labs & state/local disease prevention (normalized post-COVID)." },
+          { name: "Noncommercial Research (NIH / Academic)", pct: 18, colorVar: "--chart-6", wedge: "AI Drug Discovery & Trial Matching", desc: "Federal NIH grants, academic medical center research & philanthropic biomedical R&D (private pharma R&D sits inside Rx revenue)." }
+        ]
+      }
+    };
+
+    function renderStage4(data) {
+      const cfg = STAGE4_DATA[stage4Sector];
+      const sectorLinks = data.s23.filter(l => l.t === stage4Sector);
+      const sectorTotal = sectorLinks.reduce((s, l) => s + l.v, 0);
+
+      // Update header & tabs
+      document.getElementById("stage4-source-badge").textContent = cfg.source;
+      document.getElementById("stage4-title").textContent =
+        `Stage 4 · Inside ${stage4Sector} (${fmtB(sectorTotal)} in ${data.year}): Where Every Dollar Goes`;
+      document.getElementById("stage4-callout").innerHTML = cfg.callout;
+
+      document.getElementById("stage4-tabs").innerHTML = Object.entries(STAGE4_DATA).map(([key, val]) => {
+        const active = key === stage4Sector;
+        return `
+          <button data-s4="${key}"
+            class="s4-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+              active
+                ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent"
+                : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]"
+            }">
+            ${val.shortLabel}
+          </button>
+        `;
+      }).join("");
+
+      document.querySelectorAll(".s4-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          stage4Sector = btn.dataset.s4;
+          renderStage4(DATASETS[currentYear]);
+        });
+      });
+
+      // Build 3-column mini-Sankey layout: Stage 2 Payers -> Selected Sector -> Stage 4 Items
+      const W = 1100;
+      const H = Math.max(360, cfg.items.length * 54 + 30);
+      const padY = 18;
+      const nodeW = 20;
+      const colX = [195, 500, 755];
+      const gapL = 12;
+      const gapR = 12;
+
+      const leftNodes = sectorLinks
+        .slice()
+        .sort((a, b) => b.v - a.v)
+        .map(l => ({ id: l.s, value: l.v, color: nodeColor(l.s), note: l.note }));
+
+      const rightNodes = cfg.items.map(it => ({
+        id: it.name,
+        pct: it.pct,
+        value: (sectorTotal * it.pct) / 100,
+        color: getCssVar(it.colorVar),
+        wedge: it.wedge,
+        desc: it.desc
+      }));
+
+      const maxGaps = Math.max(leftNodes.length - 1, rightNodes.length - 1) * gapR;
+      const usableH = H - padY * 2 - maxGaps;
+      const pxPerB = usableH / sectorTotal;
+
+      // Center node
+      const centerH = Math.max(sectorTotal * pxPerB, 60);
+      const centerNode = {
+        id: stage4Sector,
+        value: sectorTotal,
+        color: nodeColor(stage4Sector),
+        x: colX[1],
+        y: (H - centerH) / 2,
+        w: nodeW,
+        h: centerH
+      };
+
+      // Left column positioning
+      const leftTotalH = leftNodes.reduce((s, n) => s + Math.max(n.value * pxPerB, 10), 0) + (leftNodes.length - 1) * gapL;
+      let ly = (H - leftTotalH) / 2;
+      let cInY = centerNode.y;
+      const leftLinks = leftNodes.map((n, i) => {
+        n.x = colX[0];
+        n.y = ly;
+        n.w = nodeW;
+        n.h = Math.max(n.value * pxPerB, 10);
+        ly += n.h + gapL;
+        const ch = (n.value / sectorTotal) * centerNode.h;
+        const link = {
+          id: `s4l-${i}`,
+          source: n,
+          target: centerNode,
+          sy0: n.y, sy1: n.y + n.h,
+          ty0: cInY, ty1: cInY + ch,
+          value: n.value,
+          note: n.note
+        };
+        cInY += ch;
+        return link;
+      });
+
+      // Right column positioning
+      const rightTotalH = rightNodes.reduce((s, n) => s + Math.max(n.value * pxPerB, 14), 0) + (rightNodes.length - 1) * gapR;
+      let ry = (H - rightTotalH) / 2;
+      let cOutY = centerNode.y;
+      const rightLinks = rightNodes.map((n, i) => {
+        n.x = colX[2];
+        n.y = ry;
+        n.w = nodeW;
+        n.h = Math.max(n.value * pxPerB, 14);
+        ry += n.h + gapR;
+        const ch = (n.value / sectorTotal) * centerNode.h;
+        const link = {
+          id: `s4r-${i}`,
+          source: centerNode,
+          target: n,
+          sy0: cOutY, sy1: cOutY + ch,
+          ty0: n.y, ty1: n.y + n.h,
+          value: n.value,
+          pct: n.pct,
+          wedge: n.wedge,
+          note: n.desc
+        };
+        cOutY += ch;
+        return link;
+      });
+
+      const fg = getCssVar("--foreground");
+      const muted = getCssVar("--muted-foreground");
+      const cardBg = getCssVar("--card");
+      const borderCol = getCssVar("--border");
+
+      const allLinks = [...leftLinks, ...rightLinks];
+      const defs = allLinks.map(l => `
+        <linearGradient id="g-${l.id}" gradientUnits="userSpaceOnUse" x1="${l.source.x + l.source.w}" x2="${l.target.x}">
+          <stop offset="0%" stop-color="${l.source.color}" />
+          <stop offset="100%" stop-color="${l.target.color}" />
+        </linearGradient>
+      `).join("");
+
+      const pathsSvg = allLinks.map(l => `
+        <path class="s4-link cursor-pointer transition-opacity duration-150" data-s4link="${l.id}"
+              d="${ribbonPath(l)}" fill="url(#g-${l.id})" opacity="0.46" />
+      `).join("");
+
+      const leftSvg = leftNodes.map(n => {
+        const my = n.y + n.h / 2;
+        return `
+          <g>
+            <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="4" fill="${n.color}" />
+            <text x="${n.x - 10}" y="${my - 2}" text-anchor="end" font-size="12.5" font-weight="700" fill="${fg}">${n.id}</text>
+            <text x="${n.x - 10}" y="${my + 13}" text-anchor="end" font-size="12" font-family="ui-monospace, SFMono-Regular, monospace" fill="${muted}">${fmtBShort(n.value)} (${fmtPct(n.value, sectorTotal)})</text>
+          </g>
+        `;
+      }).join("");
+
+      const cMidY = centerNode.y + centerNode.h / 2;
+      const cValTxt = `${fmtB(sectorTotal)} (100%)`;
+      const cChipW = Math.max(centerNode.id.length * 7.6 + 22, cValTxt.length * 7.4 + 22);
+      const centerSvg = `
+        <g>
+          <rect x="${centerNode.x}" y="${centerNode.y}" width="${centerNode.w}" height="${centerNode.h}" rx="4" fill="${centerNode.color}" />
+          <rect x="${centerNode.x + centerNode.w / 2 - cChipW / 2}" y="${cMidY - 20}" width="${cChipW}" height="40" rx="8"
+                fill="${cardBg}" fill-opacity="0.95" stroke="${centerNode.color}" stroke-width="1.8" />
+          <text x="${centerNode.x + centerNode.w / 2}" y="${cMidY - 3}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${fg}">${centerNode.id}</text>
+          <text x="${centerNode.x + centerNode.w / 2}" y="${cMidY + 13}" text-anchor="middle" font-size="12" font-family="ui-monospace, SFMono-Regular, monospace" fill="${muted}">${cValTxt}</text>
+        </g>
+      `;
+
+      const rightSvg = rightNodes.map(n => {
+        const my = n.y + n.h / 2;
+        return `
+          <g>
+            <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="4" fill="${n.color}" />
+            <text x="${n.x + n.w + 10}" y="${my - 2}" text-anchor="start" font-size="12.5" font-weight="700" fill="${fg}">${n.id}</text>
+            <text x="${n.x + n.w + 10}" y="${my + 13}" text-anchor="start" font-size="12" font-family="ui-monospace, SFMono-Regular, monospace" fill="${muted}">${fmtBShort(n.value)} (${n.pct}%)</text>
+          </g>
+        `;
+      }).join("");
+
+      const s4Box = document.getElementById("stage4-sankey");
+      s4Box.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block select-none" role="img" aria-label="Stage 4 Drill-Down Sankey for ${stage4Sector}">
+          <defs>${defs}</defs>
+          <g>${pathsSvg}</g>
+          <g>${leftSvg}${centerSvg}${rightSvg}</g>
+        </svg>
+      `;
+
+      // Interactive tooltips for Stage 4 ribbons
+      const tooltip = document.getElementById("tooltip");
+      function moveTip(e) {
+        const pad = 14;
+        let x = e.clientX + pad;
+        let y = e.clientY + pad;
+        const r = tooltip.getBoundingClientRect();
+        if (x + r.width > window.innerWidth - 10) x = e.clientX - r.width - pad;
+        if (y + r.height > window.innerHeight - 10) y = e.clientY - r.height - pad;
+        tooltip.style.left = `${Math.max(8, x)}px`;
+        tooltip.style.top = `${Math.max(8, y)}px`;
+      }
+
+      s4Box.querySelectorAll(".s4-link").forEach(el => {
+        const link = allLinks.find(l => l.id === el.dataset.s4link);
+        el.addEventListener("mouseenter", e => {
+          s4Box.querySelectorAll(".s4-link").forEach(p => p.setAttribute("opacity", p === el ? "0.88" : "0.14"));
+          tooltip.innerHTML = `
+            <div class="font-bold text-[var(--foreground)] mb-1">${link.source.id} &rarr; ${link.target.id}</div>
+            <div class="font-mono text-sm font-bold text-[var(--primary)] mb-1">$${link.value.toFixed(1)}B <span class="text-xs font-normal text-[var(--muted-foreground)]">(${fmtPct(link.value, sectorTotal)} of ${stage4Sector})</span></div>
+            <div class="text-[var(--muted-foreground)] leading-snug mb-1.5">${link.note}</div>
+            ${link.wedge ? `<div class="pt-1.5 border-t border-[var(--border)] text-[var(--foreground)]"><strong>Startup Lens:</strong> ${link.wedge}</div>` : ""}
+          `;
+          tooltip.classList.remove("hidden");
+          moveTip(e);
+        });
+        el.addEventListener("mousemove", moveTip);
+        el.addEventListener("mouseleave", () => {
+          s4Box.querySelectorAll(".s4-link").forEach(p => p.setAttribute("opacity", "0.46"));
+          tooltip.classList.add("hidden");
+        });
+      });
+
+      // Render Stage 4 Line-Item Cards underneath
+      document.getElementById("stage4-cards").innerHTML = rightNodes.map(n => `
+        <div class="rounded-lg bg-[var(--background)] border border-[var(--border)] p-3 flex flex-col justify-between gap-2">
+          <div class="space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${n.color};"></span>
+                <span class="text-xs font-bold text-[var(--foreground)] leading-tight">${n.id}</span>
+              </div>
+              <span class="font-mono text-xs font-bold text-[var(--foreground)] shrink-0">${fmtBShort(n.value)} (${n.pct}%)</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-[var(--card)] overflow-hidden">
+              <div class="h-full rounded-full" style="width:${n.pct}%; background:${n.color};"></div>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-snug">${n.desc}</p>
+          </div>
+          <div class="pt-1.5 border-t border-[var(--border)] text-xs">
+            <span class="font-semibold text-[var(--primary)]">Startup Angle:</span>
+            <span class="text-[var(--foreground)]">${n.wedge}</span>
+          </div>
+        </div>
+      `).join("");
     }
 
     // Fast opacity update without tearing down SVG DOM on hover
@@ -940,7 +1304,7 @@
             <div class="h-full rounded-full" style="width:${(l.value / n.value) * 100}%; background:${nodeColor(l.target.id)};"></div>
           </div>
         </div>
-      `).join("") : `<div class="text-xs text-[var(--muted-foreground)] italic">Final de-duplicated destination (Stage 3 end-use — dollars terminate here and are not passed further).</div>`;
+      `).join("") : `<div class="text-xs text-[var(--muted-foreground)]">Final Stage 3 sector — <a href="#stage4-section" class="font-semibold underline text-[var(--primary)]">see Stage 4 P&amp;L breakdown below &darr;</a></div>`;
 
       document.getElementById("node-breakdown-card").innerHTML = `
         <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-[var(--border)]">
@@ -1012,6 +1376,7 @@
       renderQuickFilters();
       renderSankey(data);
       renderInspector(data);
+      renderStage4(data);
     }
 
     // Wire up controls & live theme syncing
