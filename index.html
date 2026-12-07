@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>U.S. Healthcare Money Flow — Interactive 3-Stage Sankey (2026)</title>
+  <meta name="description" content="Follow every dollar of the $6.02T U.S. healthcare system (2026 CMS data): Original Sponsors -> Final Payers -> De-Duplicated End-Use Sectors." />
+  <meta property="og:title" content="U.S. Healthcare Money Flow — Interactive 3-Stage Sankey (2026)" />
+  <meta property="og:description" content="Interactive 3-stage Sankey mapping all $6.02T of U.S. healthcare spending with 100% flow conservation and zero double-counting." />
+  <meta property="og:type" content="website" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #0f4c81;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --chart-1: #0f4c81;
+      --chart-2: #d9483b;
+      --chart-3: #0d9488;
+      --chart-4: #d97706;
+      --chart-5: #64748b;
+      --chart-6: #7c3aed;
+    }
+    html.dark {
+      --background: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #38bdf8;
+      --primary-foreground: #0b1120;
+      --secondary: #1e293b;
+      --chart-1: #3b82f6;
+      --chart-2: #f87171;
+      --chart-3: #14b8a6;
+      --chart-4: #f59e0b;
+      --chart-5: #94a3b8;
+      --chart-6: #a78bfa;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+    .sankey-link {
+      transition: opacity 180ms ease, filter 180ms ease;
+      cursor: pointer;
+    }
+    .sankey-node {
+      transition: opacity 180ms ease;
+      cursor: pointer;
+    }
+    .sankey-node rect {
+      transition: filter 150ms ease, stroke-width 150ms ease;
+    }
+    .sankey-node:hover rect {
+      filter: brightness(1.08);
+    }
+    #tooltip {
+      pointer-events: none;
+      transition: opacity 120ms ease;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Header & Year Switcher -->
+    <header class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-[var(--border)]">
+      <div class="space-y-1.5 min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">
+            100% De-Duplicated Flow
+          </span>
+          <span id="vintage-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">
+            CMS Office of the Actuary • June 2026 Release
+          </span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">
+          Follow the Money: U.S. Healthcare 3-Stage Sankey
+        </h1>
+        <p class="text-sm text-[var(--muted-foreground)] max-w-3xl">
+          Every dollar enters from an <strong class="text-[var(--foreground)]">Original Sponsor</strong>, routes through a <strong class="text-[var(--foreground)]">Final Payer / Channel</strong>, and lands <strong class="text-[var(--foreground)]">exactly once</strong> in an <strong class="text-[var(--foreground)]">End-Use Sector</strong>. Insurance claims paid to doctors, hospitals, or pharmacies are never double-counted.
+        </p>
+      </div>
+
+      <!-- Year Toggle & Theme Switch -->
+      <div class="flex flex-wrap items-center gap-2 self-start lg:self-end shrink-0">
+        <button id="theme-toggle" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer" title="Toggle Dark / Light Mode">
+          Dark Mode
+        </button>
+      <div class="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[var(--card)] border border-[var(--border)]" role="tablist" aria-label="Select data year">
+        <button data-year="2024" class="year-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer">
+          2024 Audited ($5.28T)
+        </button>
+        <button data-year="2026" class="year-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer">
+          2026 Projected ($6.02T)
+        </button>
+        <button data-year="2034" class="year-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer">
+          2034 Forecast ($8.97T)
+        </button>
+      </div>
+      </div>
+    </header>
+
+    <!-- KPI Summary Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="kpi-strip"></section>
+
+    <!-- Interactive De-Duplication Proof Bar: Follow $1 of Private Insurance -->
+    <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="space-y-0.5">
+          <h2 class="text-sm font-bold text-[var(--foreground)]">
+            De-Duplication Proof: Where Does $1.00 of Private Health Insurance Premium Actually Go?
+          </h2>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            CMS splits insurer premiums into <strong class="text-[var(--foreground)]">Medical Claims Paid Out</strong> (counted under Hospitals, Doctors, Rx, Other Care) vs. <strong class="text-[var(--foreground)]">Retained Overhead &amp; Profit</strong> ("Non-Medical Insurance Expenditures"). Zero dollars are counted twice.
+          </p>
+        </div>
+        <button id="btn-trace-phi" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-[var(--foreground)] transition-colors shrink-0 cursor-pointer">
+          Trace Private Insurance on Sankey
+        </button>
+      </div>
+      <div id="phi-dollar-bar" class="w-full h-9 rounded-lg overflow-hidden flex border border-[var(--border)]"></div>
+      <div id="phi-dollar-legend" class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs"></div>
+    </section>
+
+    <!-- Main Interactive Sankey Card -->
+    <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+        <div class="space-y-0.5">
+          <h2 class="text-sm font-bold text-[var(--foreground)]" id="sankey-title">
+            2026 U.S. Healthcare Money Flow ($6,017.4B Total • Conserved Across All 3 Stages)
+          </h2>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Hover any ribbon or bar for exact dollar &amp; share metrics. Click any node to lock &amp; trace its full upstream + downstream chain.
+          </p>
+        </div>
+        <!-- Quick Focus Filter Pills -->
+        <div class="flex flex-wrap items-center gap-1.5" id="quick-filters"></div>
+      </div>
+
+      <!-- Column Stage Headers (aligned with SVG) -->
+      <div class="w-full overflow-x-auto pb-1">
+        <div class="min-w-[880px]">
+          <div class="grid grid-cols-3 text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] px-2 mb-1">
+            <div class="text-left">Stage 1 · Original Sponsors <span class="font-mono font-normal normal-case" id="stage1-sum"></span></div>
+            <div class="text-center">Stage 2 · Final Payers / Channels <span class="font-mono font-normal normal-case" id="stage2-sum"></span></div>
+            <div class="text-right">Stage 3 · End-Use Sectors (De-Duped) <span class="font-mono font-normal normal-case" id="stage3-sum"></span></div>
+          </div>
+          <div id="sankey-container" class="w-full relative"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dynamic Node Inspector & Founder Margin Lens -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4" id="inspector-section">
+      <div class="lg:col-span-2 rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3" id="node-breakdown-card"></div>
+      <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-3" id="founder-lens-card"></div>
+    </section>
+
+    <!-- Data Vintage & Methodology Note -->
+    <footer class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 text-xs text-[var(--muted-foreground)] space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <strong class="text-[var(--foreground)] text-xs uppercase tracking-wider">Why 2026 Uses CMS Actuarial Projections (vs. 2024 Audited Actuals)</strong>
+        <span class="font-mono text-xs">Updated December 2026</span>
+      </div>
+      <p>
+        <strong class="text-[var(--foreground)]">Audit Lag:</strong> CMS's Office of the Actuary reconciles hospital cost reports, IRS filings, NAIC insurer statutory statements, and state Medicaid ledgers with a ~12–13 month lag — so <strong>2024 audited historicals</strong> were published in January 2026, and <strong>2025 audited historicals</strong> release late Dec 2026 / Jan 2027.
+      </p>
+      <p>
+        <strong class="text-[var(--foreground)]">2026 &amp; 2034 Data:</strong> Powered by CMS's official <strong>June 24, 2026 NHE Projections (2025–2034)</strong> (<em>Health Affairs</em>, Fiore et al.; KFF Oct 2026; Drug Channels Aug 2026) and CMS/AMA Exhibit 6 Sponsor-to-Payer crosswalks (July 2026). All Stage 2→3 splits reconcile exact CMS category totals (Hospital $1,871.3B, Physician &amp; Clinical $1,244.5B, Retail Rx $561.2B, Other Care $1,467.8B, Retained Insurer &amp; Gov Admin/Profit $431.6B, Public Health &amp; Investment $441.0B in 2026P) with zero double-counting.
+      </p>
+    </footer>
+  </div>
+
+  <!-- Floating Tooltip -->
+  <div id="tooltip" class="fixed z-50 hidden max-w-xs rounded-lg bg-[var(--card)] border border-[var(--border)] shadow-xl p-3 text-xs text-[var(--foreground)]"></div>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED CMS NHE DATASETS (100% CONSERVED ACROSS ALL 3 STAGES)
+    // =========================================================================
+    const DATASETS = {
+      "2026": {
+        year: "2026",
+        label: "2026 CMS Projection",
+        badge: "CMS Office of the Actuary • June 2026 Release (Official 2026 Forecast)",
+        total: 6017.4,
+        gdpPct: "18.7%",
+        perCapita: "$17,450",
+        yoyGrowth: "+6.3%",
+        insuredPct: "90.8%",
+        s12: [
+          { s: "Federal Gov", t: "Medicaid", v: 676.7, note: "Federal matching share (~64% FMAP) of state-run Medicaid programs" },
+          { s: "Federal Gov", t: "Medicare", v: 637.7, note: "General Treasury revenue covering Part B/D deficits, net trust fund outlays & federal employer payroll tax" },
+          { s: "Federal Gov", t: "Other Payers & Inv.", v: 396.7, note: "VA, DoD TRICARE, CHIP, Indian Health Service, CDC/public health & NIH biomedical R&D" },
+          { s: "Federal Gov", t: "Private Insurance", v: 202.4, note: "ACA Marketplace premium tax credits + federal government as employer (FEHB)" },
+          { s: "Households", t: "Out-of-Pocket", v: 627.8, note: "Direct patient copays, deductibles, coinsurance & uninsured cash payments" },
+          { s: "Households", t: "Private Insurance", v: 538.7, note: "Employee share of employer premiums (~28%) + direct individual/Medigap purchases" },
+          { s: "Households", t: "Medicare", v: 439.2, note: "Employee & self-employed Medicare payroll taxes + monthly Part B & Part D premiums" },
+          { s: "Households", t: "Other Payers & Inv.", v: 61.1, note: "Medical portion of auto/home property & casualty insurance paid by households" },
+          { s: "Private Business", t: "Private Insurance", v: 866.2, note: "Private employer contributions (~72% share) to employer-sponsored health insurance" },
+          { s: "Private Business", t: "Medicare", v: 182.8, note: "Employer half (1.45%) of Medicare Hospital Insurance (Part A) payroll taxes" },
+          { s: "Private Business", t: "Other Payers & Inv.", v: 60.8, note: "Workers' compensation medical claims, temporary disability & worksite clinics" },
+          { s: "State & Local Gov", t: "Medicaid", v: 380.7, note: "State & local share (~36%) of Medicaid benefits and administration" },
+          { s: "State & Local Gov", t: "Private Insurance", v: 284.3, note: "State & municipal governments paying employer premiums for teachers, police & public workers" },
+          { s: "State & Local Gov", t: "Other Payers & Inv.", v: 240.0, note: "State/local public health departments, public hospitals, school health & capital" },
+          { s: "State & Local Gov", t: "Medicare", v: 55.2, note: "State Medicare buy-in premiums for dual-eligibles, Part D clawback & public employer payroll tax" },
+          { s: "Other Private", t: "Other Payers & Inv.", v: 367.1, note: "Hospital non-operating revenue, philanthropy, private medical R&D & facilities CapEx" }
+        ],
+        s23: [
+          { s: "Private Insurance", t: "Hospital Care", v: 713.0, note: "Commercial inpatient & outpatient hospital claims (avg 254% of Medicare rates per RAND)" },
+          { s: "Private Insurance", t: "Physician & Clinical", v: 506.0, note: "Commercial claims paid to physician groups, ASCs, labs & freestanding clinics" },
+          { s: "Private Insurance", t: "Other Care (Home/SNF/Dental)", v: 254.0, note: "Commercial dental, vision, behavioral, home health, DME & allied professional claims" },
+          { s: "Private Insurance", t: "Retail Rx Drugs", v: 200.6, note: "Net commercial retail/specialty pharmacy claims (after PBM manufacturer rebates)" },
+          { s: "Private Insurance", t: "Insurer & Gov Admin/Profit", v: 218.0, note: "ONLY the retained spread (11.5% of PHI premiums): insurer admin, broker fees, taxes & profit" },
+          { s: "Medicare", t: "Hospital Care", v: 453.0, note: "Medicare Part A inpatient & Part B hospital outpatient claims (FFS + Medicare Advantage)" },
+          { s: "Medicare", t: "Physician & Clinical", v: 290.0, note: "Medicare Part B physician, outpatient clinic, lab & Part B infused drug claims" },
+          { s: "Medicare", t: "Other Care (Home/SNF/Dental)", v: 252.0, note: "Skilled nursing facilities (SNF), home health, hospice & MA supplemental benefits" },
+          { s: "Medicare", t: "Retail Rx Drugs", v: 211.9, note: "Medicare Part D retail/specialty drugs — surging in 2025–26 from the IRA $2,000 OOP cap" },
+          { s: "Medicare", t: "Insurer & Gov Admin/Profit", v: 108.0, note: "Medicare Advantage (Part C) & Part D insurer net cost/profit + CMS federal FFS administration" },
+          { s: "Medicaid", t: "Hospital Care", v: 328.0, note: "Medicaid hospital inpatient/outpatient claims + state-directed payments" },
+          { s: "Medicaid", t: "Physician & Clinical", v: 131.0, note: "Medicaid primary care, specialty, FQHCs & outpatient behavioral health" },
+          { s: "Medicaid", t: "Other Care (Home/SNF/Dental)", v: 455.4, note: "Medicaid is America's #1 payer for long-term care, nursing homes & home/community waivers" },
+          { s: "Medicaid", t: "Retail Rx Drugs", v: 57.0, note: "Net Medicaid outpatient pharmacy spend (heavily discounted via statutory best-price rebates)" },
+          { s: "Medicaid", t: "Insurer & Gov Admin/Profit", v: 86.0, note: "Medicaid Managed Care Organization (MCO) net cost + state/federal program administration" },
+          { s: "Out-of-Pocket", t: "Hospital Care", v: 52.3, note: "Patient hospital deductibles, ER copays & uninsured self-pay hospital bills" },
+          { s: "Out-of-Pocket", t: "Physician & Clinical", v: 114.5, note: "Office visit copays, specialist coinsurance, cash-pay labs & direct primary care" },
+          { s: "Out-of-Pocket", t: "Other Care (Home/SNF/Dental)", v: 395.3, note: "Huge OOP burden: private-pay nursing homes, dental, eyewear, OTC drugs & home care" },
+          { s: "Out-of-Pocket", t: "Retail Rx Drugs", v: 65.7, note: "Patient Rx copays, HDHP coinsurance & cash-pay drugs (incl. cash GLP-1s)" },
+          { s: "Other Payers & Inv.", t: "Hospital Care", v: 325.0, note: "VA/DoD hospitals, workers' comp hospital care, CHIP & charity/philanthropic hospital revenue" },
+          { s: "Other Payers & Inv.", t: "Physician & Clinical", v: 203.0, note: "VA/DoD clinics, workers' comp physicians, CHIP & school/worksite clinics" },
+          { s: "Other Payers & Inv.", t: "Other Care (Home/SNF/Dental)", v: 111.1, note: "Other third-party payers covering dental, rehab, behavioral & community care" },
+          { s: "Other Payers & Inv.", t: "Retail Rx Drugs", v: 26.0, note: "VA/DoD pharmacy, CHIP & state/local assistance drug programs" },
+          { s: "Other Payers & Inv.", t: "Insurer & Gov Admin/Profit", v: 19.6, note: "Administrative overhead of VA, DoD TRICARE, CHIP & workers' comp health programs" },
+          { s: "Other Payers & Inv.", t: "Public Health & R&D/CapEx", v: 441.0, note: "Government public health (CDC/state/local) + medical research, hospital structures & equipment" }
+        ]
+      },
+      "2024": {
+        year: "2024",
+        label: "2024 CMS Audited Actual",
+        badge: "CMS Historical NHE • Released January 2026 (Latest Fully Audited Actuals)",
+        total: 5278.6,
+        gdpPct: "18.0%",
+        perCapita: "$15,474",
+        yoyGrowth: "+7.2%",
+        insuredPct: "91.8%",
+        s12: [
+          { s: "Federal Gov", t: "Medicaid", v: 596.7, note: "Exact CMS 2024 Table 5: Federal Medicaid share (64.0%)" },
+          { s: "Federal Gov", t: "Medicare", v: 531.5, note: "Exact CMS 2024 Table 5: Federal general revenue ($509.6B) + buy-in ($16.1B) + payroll ($5.8B)" },
+          { s: "Federal Gov", t: "Other Payers & Inv.", v: 347.9, note: "Exact CMS 2024: VA, DoD, CHIP, public health & federal medical R&D" },
+          { s: "Federal Gov", t: "Private Insurance", v: 175.9, note: "Exact CMS 2024 Table 5: ACA Marketplace subsidies ($116.6B) + federal employer PHI ($46.7B) + other" },
+          { s: "Households", t: "Out-of-Pocket", v: 556.6, note: "Exact CMS 2024 Table 5: Direct copays, deductibles, coinsurance & self-pay" },
+          { s: "Households", t: "Private Insurance", v: 468.4, note: "Exact CMS 2024 Table 5: Employee ESI premiums ($382.1B) + direct purchase ($86.3B)" },
+          { s: "Households", t: "Medicare", v: 378.7, note: "Exact CMS 2024 Table 5: Employee HI payroll taxes ($246.4B) + Part B/D premiums ($132.3B)" },
+          { s: "Households", t: "Other Payers & Inv.", v: 55.2, note: "Exact CMS 2024 Table 5: Medical portion of property & casualty insurance" },
+          { s: "Private Business", t: "Private Insurance", v: 753.1, note: "Exact CMS 2024 Table 5: Employer share (45.8% of total PHI) of commercial premiums" },
+          { s: "Private Business", t: "Medicare", v: 159.2, note: "Exact CMS 2024 Table 5: Private employer Medicare Part A payroll tax contributions" },
+          { s: "Private Business", t: "Other Payers & Inv.", v: 55.1, note: "Exact CMS 2024 Table 5: Workers' comp, temporary disability & worksite health" },
+          { s: "State & Local Gov", t: "Medicaid", v: 335.0, note: "Exact CMS 2024 Table 5: State & local Medicaid share (36.0%)" },
+          { s: "State & Local Gov", t: "Private Insurance", v: 247.3, note: "Exact CMS 2024 Table 5: State & local governments as employers paying PHI premiums" },
+          { s: "State & Local Gov", t: "Other Payers & Inv.", v: 228.8, note: "Exact CMS 2024: State/local public health, hospitals, school health & capital" },
+          { s: "State & Local Gov", t: "Medicare", v: 48.6, note: "Exact CMS 2024 Table 5: State employer payroll tax ($19.9B) + Part D clawback ($18B) + buy-in ($10.7B)" },
+          { s: "Other Private", t: "Other Payers & Inv.", v: 340.6, note: "Exact CMS 2024 Table 5: Philanthropy, hospital non-operating income, private R&D & CapEx" }
+        ],
+        s23: [
+          { s: "Private Insurance", t: "Hospital Care", v: 614.0, note: "Commercial hospital inpatient & outpatient claims (grew +10.4% in 2024)" },
+          { s: "Private Insurance", t: "Physician & Clinical", v: 448.0, note: "Commercial physician, ASC, diagnostic lab & clinic claims" },
+          { s: "Private Insurance", t: "Other Care (Home/SNF/Dental)", v: 220.7, note: "Commercial dental, vision, home health, DME & allied services" },
+          { s: "Private Insurance", t: "Retail Rx Drugs", v: 173.0, note: "Commercial net retail prescription drugs (~37% of U.S. retail Rx per CMS/DCI)" },
+          { s: "Private Insurance", t: "Insurer & Gov Admin/Profit", v: 189.0, note: "ONLY the retained spread (11.5% of PHI premiums): insurer admin, taxes & underwriting profit" },
+          { s: "Medicare", t: "Hospital Care", v: 392.0, note: "Medicare hospital inpatient & outpatient care (grew +6.9% in 2024)" },
+          { s: "Medicare", t: "Physician & Clinical", v: 254.0, note: "Medicare Part B physician, clinic & outpatient medical claims" },
+          { s: "Medicare", t: "Other Care (Home/SNF/Dental)", v: 218.0, note: "Medicare SNF, home health, hospice & MA supplemental benefits" },
+          { s: "Medicare", t: "Retail Rx Drugs", v: 163.0, note: "Medicare Part D (~35% of U.S. retail Rx in 2024)" },
+          { s: "Medicare", t: "Insurer & Gov Admin/Profit", v: 91.0, note: "Medicare Advantage & Part D insurer net cost + CMS FFS administrative overhead" },
+          { s: "Medicaid", t: "Hospital Care", v: 286.0, note: "Medicaid hospital claims + state-directed payments (grew +8.5% in 2024)" },
+          { s: "Medicaid", t: "Physician & Clinical", v: 118.0, note: "Medicaid physician, clinic & outpatient mental health" },
+          { s: "Medicaid", t: "Other Care (Home/SNF/Dental)", v: 403.7, note: "Medicaid long-term services & supports (LTSS), nursing homes & home waivers" },
+          { s: "Medicaid", t: "Retail Rx Drugs", v: 49.0, note: "Net Medicaid outpatient prescription drugs (after statutory rebates)" },
+          { s: "Medicaid", t: "Insurer & Gov Admin/Profit", v: 75.0, note: "Medicaid MCO retained admin/profit + state/federal Medicaid admin (grew +19.8% in 2024)" },
+          { s: "Out-of-Pocket", t: "Hospital Care", v: 46.7, note: "Patient direct hospital deductibles, ER copays & self-pay" },
+          { s: "Out-of-Pocket", t: "Physician & Clinical", v: 104.7, note: "Patient office visit copays, coinsurance & cash-pay care" },
+          { s: "Out-of-Pocket", t: "Other Care (Home/SNF/Dental)", v: 345.2, note: "Patient out-of-pocket dental, long-term care, eyewear & OTC products" },
+          { s: "Out-of-Pocket", t: "Retail Rx Drugs", v: 60.0, note: "Exact CMS/DCI 2024 figure: $60.0B consumer out-of-pocket Rx (12.8% of retail Rx)" },
+          { s: "Other Payers & Inv.", t: "Hospital Care", v: 296.0, note: "VA, DoD, CHIP, workers' comp & other third-party hospital payments" },
+          { s: "Other Payers & Inv.", t: "Physician & Clinical", v: 185.0, note: "VA, DoD, CHIP, workers' comp & other third-party clinical care" },
+          { s: "Other Payers & Inv.", t: "Other Care (Home/SNF/Dental)", v: 111.2, note: "Other third-party payers for dental, behavioral & community health" },
+          { s: "Other Payers & Inv.", t: "Retail Rx Drugs", v: 22.0, note: "VA, DoD, CHIP & state assistance prescription drugs" },
+          { s: "Other Payers & Inv.", t: "Insurer & Gov Admin/Profit", v: 17.1, note: "Program administration for VA, DoD, CHIP & workers' comp" },
+          { s: "Other Payers & Inv.", t: "Public Health & R&D/CapEx", v: 396.3, note: "Exact CMS 2024: Public health ($157.6B) + Research, structures & equipment ($238.7B)" }
+        ]
+      },
+      "2034": {
+        year: "2034",
+        label: "2034 CMS Long-Term Forecast",
+        badge: "CMS Office of the Actuary • June 2026 Release (10-Year Projection)",
+        total: 8970.3,
+        gdpPct: "20.6%",
+        perCapita: "$25,513",
+        yoyGrowth: "+5.2%",
+        insuredPct: "90.5%",
+        s12: [
+          { s: "Federal Gov", t: "Medicaid", v: 986.4, note: "Federal Medicaid share projected through 2034 (reflecting OBBBA caps)" },
+          { s: "Federal Gov", t: "Medicare", v: 1197.2, note: "Fastest-growing federal line item: Medicare surges at 7.7%/yr as Baby Boomers age" },
+          { s: "Federal Gov", t: "Other Payers & Inv.", v: 528.8, note: "VA, DoD, CHIP, public health & federal medical research" },
+          { s: "Federal Gov", t: "Private Insurance", v: 247.8, note: "Federal employer PHI + baseline ACA Marketplace tax credits" },
+          { s: "Households", t: "Out-of-Pocket", v: 881.1, note: "Direct household copays, deductibles, coinsurance & private-pay LTC" },
+          { s: "Households", t: "Private Insurance", v: 776.9, note: "Employee ESI premiums + direct purchase insurance" },
+          { s: "Households", t: "Medicare", v: 762.9, note: "Payroll taxes + rising Part B & Part D beneficiary premiums" },
+          { s: "Households", t: "Other Payers & Inv.", v: 90.8, note: "Medical portion of property & casualty insurance" },
+          { s: "Private Business", t: "Private Insurance", v: 1218.9, note: "Private employer ESI contributions (share edges from 18% to 17% as boomers retire)" },
+          { s: "Private Business", t: "Medicare", v: 281.7, note: "Employer Medicare Part A payroll tax contributions" },
+          { s: "Private Business", t: "Other Payers & Inv.", v: 85.4, note: "Workers' compensation & worksite health care" },
+          { s: "State & Local Gov", t: "Medicaid", v: 531.2, note: "State & local share of Medicaid" },
+          { s: "State & Local Gov", t: "Private Insurance", v: 435.4, note: "Public-sector employer health premiums" },
+          { s: "State & Local Gov", t: "Other Payers & Inv.", v: 342.4, note: "State/local public health, hospitals & capital" },
+          { s: "State & Local Gov", t: "Medicare", v: 105.7, note: "State Medicare buy-in, Part D clawback & public employer payroll taxes" },
+          { s: "Other Private", t: "Other Payers & Inv.", v: 497.7, note: "Philanthropy, non-operating revenue & private R&D/CapEx" }
+        ],
+        s23: [
+          { s: "Private Insurance", t: "Hospital Care", v: 996.0, note: "Commercial hospital claims projected at ~5%/yr avg growth" },
+          { s: "Private Insurance", t: "Physician & Clinical", v: 726.0, note: "Commercial physician, ASC & outpatient clinical care" },
+          { s: "Private Insurance", t: "Other Care (Home/SNF/Dental)", v: 368.0, note: "Commercial dental, vision, behavioral & home care" },
+          { s: "Private Insurance", t: "Retail Rx Drugs", v: 273.0, note: "Commercial share of retail Rx shrinks relative to Medicare by 2034" },
+          { s: "Private Insurance", t: "Insurer & Gov Admin/Profit", v: 316.0, note: "Retained private insurer admin, taxes & profit (~11.8% of PHI)" },
+          { s: "Medicare", t: "Hospital Care", v: 796.0, note: "Medicare hospital spend doubles from 2024 as 78.1M seniors age into peak acuity" },
+          { s: "Medicare", t: "Physician & Clinical", v: 532.0, note: "Medicare outpatient physician & specialty services" },
+          { s: "Medicare", t: "Other Care (Home/SNF/Dental)", v: 492.2, note: "Medicare post-acute SNF, home health & MA supplemental benefits" },
+          { s: "Medicare", t: "Retail Rx Drugs", v: 324.3, note: "Exact CMS/DCI 2034 projection: Medicare hits 40% of ALL U.S. retail Rx ($324.3B)!" },
+          { s: "Medicare", t: "Insurer & Gov Admin/Profit", v: 203.0, note: "MA/Part D insurer net cost + CMS administration" },
+          { s: "Medicaid", t: "Hospital Care", v: 464.0, note: "Medicaid hospital care (moderated by OBBBA provider tax & SDP caps)" },
+          { s: "Medicaid", t: "Physician & Clinical", v: 196.0, note: "Medicaid primary & specialty clinic care" },
+          { s: "Medicaid", t: "Other Care (Home/SNF/Dental)", v: 647.6, note: "Medicaid LTSS, nursing facilities & home-based waivers" },
+          { s: "Medicaid", t: "Retail Rx Drugs", v: 81.0, note: "Net Medicaid prescription drugs" },
+          { s: "Medicaid", t: "Insurer & Gov Admin/Profit", v: 129.0, note: "Medicaid MCO retained overhead + state/federal admin" },
+          { s: "Out-of-Pocket", t: "Hospital Care", v: 71.5, note: "Direct patient hospital cost-sharing ($178/capita per KFF)" },
+          { s: "Out-of-Pocket", t: "Physician & Clinical", v: 163.5, note: "Direct patient physician cost-sharing ($427/capita per KFF)" },
+          { s: "Out-of-Pocket", t: "Other Care (Home/SNF/Dental)", v: 551.4, note: "Private-pay nursing care, dental, home care & vision" },
+          { s: "Out-of-Pocket", t: "Retail Rx Drugs", v: 94.7, note: "Consumer Rx OOP ($229/capita per KFF, dampened by IRA Part D cap)" },
+          { s: "Other Payers & Inv.", t: "Hospital Care", v: 386.0, note: "VA, DoD, CHIP & workers' comp hospital care" },
+          { s: "Other Payers & Inv.", t: "Physician & Clinical", v: 278.0, note: "VA, DoD, CHIP & workers' comp clinical services" },
+          { s: "Other Payers & Inv.", t: "Other Care (Home/SNF/Dental)", v: 172.8, note: "Other third-party health care programs" },
+          { s: "Other Payers & Inv.", t: "Retail Rx Drugs", v: 41.0, note: "VA, DoD & other public drug programs" },
+          { s: "Other Payers & Inv.", t: "Insurer & Gov Admin/Profit", v: 30.0, note: "VA/DoD/CHIP/workers' comp program admin" },
+          { s: "Other Payers & Inv.", t: "Public Health & R&D/CapEx", v: 637.3, note: "Public health, biomedical R&D & medical structures/equipment" }
+        ]
+      }
+    };
+
+    // Node visual ordering, semantic chart color variables & founder startup insights
+    const NODE_META = {
+      // Stage 1: Sponsors
+      "Federal Gov": {
+        stage: 0, order: 0, colorVar: "--chart-1",
+        role: "Original Funding Sponsor (Stage 1)",
+        desc: "Largest ultimate financier of U.S. healthcare (31.8% in 2026P) via Medicare general revenue, 64% of Medicaid, ACA subsidies, VA/DoD, and federal employee coverage.",
+        startupLens: "Selling directly to CMS/federal agencies is slow, but federal rules (CMS-0057-F prior auth, IRA Part D cap, MRF price transparency, HCC V28) create forced B2B buying mandates across private insurers and hospitals."
+      },
+      "Households": {
+        stage: 0, order: 1, colorVar: "--chart-2",
+        role: "Original Funding Sponsor (Stage 1)",
+        desc: "Households fund 27.7% of total healthcare—not just through $628B in direct Out-of-Pocket bills, but also $539B in employee/individual insurance premiums and $439B in Medicare payroll taxes & Part B/D premiums.",
+        startupLens: "Direct-to-consumer healthcare is notoriously hard (high CAC, low willingness to pay when insured), EXCEPT for high-deductible cash-pay diagnostics, transparent specialty meds (GLP-1s), and dental/LTC where OOP is huge."
+      },
+      "Private Business": {
+        stage: 0, order: 2, colorVar: "--chart-3",
+        role: "Original Funding Sponsor (Stage 1)",
+        desc: "Private employers fund 18.4% of total spend—anchored by $866B in commercial premiums (72% of employer-sponsored plans, where 85% of large-firm workers are self-funded and employers pay every claim dollar directly).",
+        startupLens: "HIGHEST-ALIGNMENT BUYER: Self-funded CFOs feel 100% of every $1 wasted on 300%-of-Medicare hospital pricing or PBM spread. Prime wedge for claims repricing, steerage, ERISA audits, and transparent PBMs."
+      },
+      "State & Local Gov": {
+        stage: 0, order: 3, colorVar: "--chart-4",
+        role: "Original Funding Sponsor (Stage 1)",
+        desc: "Funds 16.0% of total NHE through the 36% state Medicaid match ($381B) AND as massive self-funded employers covering teachers, police, firefighters, and municipal workers ($284B in PHI).",
+        startupLens: "Municipal & state employee health plans (often self-funded under intense budget pressure) are early adopters of Reference-Based Pricing, Centers of Excellence steerage, and transparent PBM carve-outs."
+      },
+      "Other Private": {
+        stage: 0, order: 4, colorVar: "--chart-5",
+        role: "Original Funding Sponsor (Stage 1)",
+        desc: "Philanthropy, hospital non-operating/endowment revenues, private biomedical research, and private capital investment in clinics, ASCs, and medical equipment.",
+        startupLens: "Tracks private capital flowing into outpatient ASCs, imaging centers, and health-tech infrastructure that pull high-margin procedures out of bloated hospital campuses."
+      },
+
+      // Stage 2: Payers / Coverage Channels
+      "Private Insurance": {
+        stage: 1, order: 0, colorVar: "--chart-3",
+        role: "Coverage Channel / Final Payer (Stage 2)",
+        desc: "Largest payment rail ($1,892B in 2026P). Crucially: 88.5% of every premium dollar passes directly out to hospitals, doctors, pharmacies, and clinics. Only 11.5% ($218B) stays inside insurer overhead/profit.",
+        startupLens: "Because commercial plans pay hospitals 254% of Medicare (and >300% in 8+ states), every 10% reduction in commercial unit-price variance unlocks ~$70B+ in savings for self-funded employers."
+      },
+      "Medicare": {
+        stage: 1, order: 1, colorVar: "--chart-1",
+        role: "Coverage Channel / Final Payer (Stage 2)",
+        desc: "Fastest-growing major payer (+9.2% in 2026P to $1,315B; +7.7%/yr through 2034). Split roughly 51.6% Medicare Advantage (private insurers) / 48.4% Traditional FFS. Now #1 payer for retail Rx growth due to the IRA $2,000 Part D cap.",
+        startupLens: "HCC V28 crushed easy MA upcoding profits while IRA Part D shifted catastrophic drug risk onto insurers—forcing MA plans to buy real care-management, Stars/HEDIS closure, and biosimilar optimization software."
+      },
+      "Medicaid": {
+        stage: 1, order: 2, colorVar: "--chart-4",
+        role: "Coverage Channel / Final Payer (Stage 2)",
+        desc: "$1,057B joint federal-state safety net (mostly administered via Medicaid MCOs) and America's #1 payer of nursing homes & home/community long-term care ($455B in Other Care).",
+        startupLens: "OBBBA eligibility redeterminations & state-directed payment caps are squeezing Medicaid MCO margins—creating urgent demand for eligibility automation, LTSS home-care routing, and automated prior auth."
+      },
+      "Out-of-Pocket": {
+        stage: 1, order: 3, colorVar: "--chart-2",
+        role: "Direct Payment Channel (Stage 2)",
+        desc: "$628B paid directly by patients at the point of care (copays, deductibles, coinsurance, cash-pay). Notice it has ZERO outflow to Insurer Admin/Profit—100% flows straight to providers & pharmacies!",
+        startupLens: "High deductibles (38% of workers >= $2,000) mean patients act like cash buyers for the first $2K–$5K/yr—creating openings for transparent cash-pay imaging, labs, pharmacy, and patient financing."
+      },
+      "Other Payers & Inv.": {
+        stage: 1, order: 4, colorVar: "--chart-5",
+        role: "Other Third-Party, Public Health & CapEx (Stage 2)",
+        desc: "Combines VA, DoD TRICARE, CHIP, workers' compensation, worksite health, government public health, and biomedical R&D / facilities investment ($1,126B in 2026P).",
+        startupLens: "Workers' comp ($55B+) and VA Community Care have notoriously clunky manual billing and medical-record review workflows—great vertical niches for AI clinical documentation and repricing."
+      },
+
+      // Stage 3: End-Use Sectors (De-Duplicated)
+      "Hospital Care": {
+        stage: 2, order: 0, colorVar: "--chart-1",
+        role: "End-Use Sector · De-Duplicated (Stage 3)",
+        desc: "Single largest cost bucket ($1,871B / 31.1% in 2026P). Commercial payers pay 38% of hospital revenue despite smaller patient volume because commercial rates average 254% of Medicare.",
+        startupLens: "Two killer wedges: (1) Sell autonomous RCM / denial-defense AI to margin-squeezed hospitals (1.1% median margin); (2) Sell site-of-care steerage to self-funded employers to route routine procedures out of 300%-of-Medicare hospitals."
+      },
+      "Other Care (Home/SNF/Dental)": {
+        stage: 2, order: 1, colorVar: "--chart-5",
+        role: "End-Use Sector · De-Duplicated (Stage 3)",
+        desc: "$1,468B (24.4%) covering nursing facilities, home health, dental, vision, behavioral health, DME, and allied clinicians—heavily funded by Medicaid (LTSS) and Out-of-Pocket cash.",
+        startupLens: "Hospital-at-home and skilled home care deliver episodes up to 88% cheaper than SNFs, while fragmented dental/behavioral/home-care agencies are ripe for AI-native operating systems and RCM."
+      },
+      "Physician & Clinical": {
+        stage: 2, order: 2, colorVar: "--chart-3",
+        role: "End-Use Sector · De-Duplicated (Stage 3)",
+        desc: "$1,245B (20.7%) split between physician offices (~75%) and freestanding clinics, ASCs, and labs (~25%). Faster-growing clinical segment reflects ongoing shift of procedures out of hospital walls.",
+        startupLens: "CMS-0057-F (Jan 2027 FHIR Prior Auth mandate) + AI clinical intake/coding/prior-auth middleware directly protect physician practice margins and unlock independent specialist groups."
+      },
+      "Retail Rx Drugs": {
+        stage: 2, order: 3, colorVar: "--chart-6",
+        role: "End-Use Sector · De-Duplicated (Stage 3)",
+        desc: "Fastest-growing sector (+11.1% in 2025E, +8.2% in 2026P to $561B net of rebates), propelled by GLP-1s, specialty biologics, and Medicare Part D redesign. Excludes hospital/physician-administered drugs.",
+        startupLens: "The $416B gross-to-net rebate bubble + Big 3 PBM (~80% share) opacity make transparent pass-through PBMs, ERISA pharmacy claim auditing, and GLP-1 step-down programs explosive employer wedges."
+      },
+      "Public Health & R&D/CapEx": {
+        stage: 2, order: 4, colorVar: "--chart-4",
+        role: "End-Use Sector · De-Duplicated (Stage 3)",
+        desc: "$441B (7.3%) covering federal/state/local public health departments, non-commercial biomedical research (NIH), and capital investment in healthcare buildings & medical equipment.",
+        startupLens: "Public health surveillance modernization and AI-accelerated clinical trial recruitment/ops sit inside this non-personal-care infrastructure pool."
+      },
+      "Insurer & Gov Admin/Profit": {
+        stage: 2, order: 5, colorVar: "--chart-2",
+        role: "Retained Overhead & Profit ONLY · De-Duplicated (Stage 3)",
+        desc: "$431.6B (7.2%): Strictly CMS's 'Non-Medical Insurance Expenditures' (~$359B = premiums minus claims paid) + Gov Program Admin ($73B). ZERO medical claims paid to doctors/hospitals are in this slice!",
+        startupLens: "This is the pure administrative toll booth (plus another ~$266B+ in provider-side billing waste inside Hospital/Physician slices). AI-native claims adjudication, FHIR prior-auth rails, and TPA automation attack this directly."
+      }
+    };
+
+    const QUICK_FILTERS = [
+      { id: null, label: "All Flows" },
+      { id: "Private Insurance", label: "Private Insurance" },
+      { id: "Medicare", label: "Medicare" },
+      { id: "Medicaid", label: "Medicaid" },
+      { id: "Out-of-Pocket", label: "Out-of-Pocket" },
+      { id: "Insurer & Gov Admin/Profit", label: "Insurer Admin/Profit" },
+      { id: "Retail Rx Drugs", label: "Retail Rx" }
+    ];
+
+    // =========================================================================
+    // 2. STATE & THEME HELPERS
+    // =========================================================================
+    let currentYear = "2026";
+    let selectedNode = "Private Insurance"; // Default selection answers user's de-duplication question immediately!
+    let hoveredNode = null;
+    let hoveredLink = null;
+
+    function getCssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#3b82f6";
+    }
+
+    function nodeColor(id) {
+      return getCssVar(NODE_META[id].colorVar);
+    }
+
+    function fmtB(val) {
+      return val >= 1000 ? `$${(val / 1000).toFixed(2)}T` : `$${val.toFixed(1)}B`;
+    }
+
+    function fmtBShort(val) {
+      return `$${Math.round(val).toLocaleString()}B`;
+    }
+
+    function fmtPct(val, total) {
+      return `${((val / total) * 100).toFixed(1)}%`;
+    }
+
+    // =========================================================================
+    // 3. CUSTOM 3-STAGE SANKEY LAYOUT ENGINE (ZERO EXTERNAL DEPENDENCIES)
+    // =========================================================================
+    function computeSankey(data) {
+      const W = 1100;
+      const H = 560;
+      const padTop = 16;
+      const padBottom = 16;
+      const nodeW = 22;
+      const colX = [175, 539, 895]; // Leave clean margins for outer labels
+      const gapY = 14;
+
+      const stageNodes = [[], [], []];
+      const nodeMap = {};
+
+      // Aggregate totals per node
+      Object.entries(NODE_META).forEach(([id, meta]) => {
+        const node = { id, ...meta, value: 0, inLinks: [], outLinks: [] };
+        nodeMap[id] = node;
+        stageNodes[meta.stage].push(node);
+      });
+
+      const links = [];
+      data.s12.forEach((l, i) => {
+        const link = { id: `l12-${i}`, stage: 0, source: nodeMap[l.s], target: nodeMap[l.t], value: l.v, note: l.note };
+        nodeMap[l.s].outLinks.push(link);
+        nodeMap[l.t].inLinks.push(link);
+        nodeMap[l.s].value += l.v;
+        links.push(link);
+      });
+      data.s23.forEach((l, i) => {
+        const link = { id: `l23-${i}`, stage: 1, source: nodeMap[l.s], target: nodeMap[l.t], value: l.v, note: l.note };
+        nodeMap[l.s].outLinks.push(link);
+        nodeMap[l.t].inLinks.push(link);
+        nodeMap[l.s].value += l.v;
+        nodeMap[l.t].value += l.v;
+        links.push(link);
+      });
+
+      // Stage 2 values were summed via outLinks; ensure exact match
+      stageNodes[1].forEach(n => {
+        n.value = n.inLinks.reduce((acc, l) => acc + l.value, 0);
+      });
+
+      // Sort nodes by explicit visual order to minimize crossings
+      stageNodes.forEach(col => col.sort((a, b) => a.order - b.order));
+
+      // Compute uniform pixel scale across all 3 columns
+      const maxGaps = Math.max(...stageNodes.map(c => c.length - 1)) * gapY;
+      const usableH = H - padTop - padBottom - maxGaps;
+      const pxPerB = usableH / data.total;
+
+      // Position nodes vertically centered per column
+      stageNodes.forEach((col, colIdx) => {
+        const colTotalH = col.reduce((s, n) => s + Math.max(n.value * pxPerB, 6), 0) + (col.length - 1) * gapY;
+        let y = padTop + (H - padTop - padBottom - colTotalH) / 2;
+        col.forEach(n => {
+          n.x = colX[colIdx];
+          n.y = y;
+          n.w = nodeW;
+          n.h = Math.max(n.value * pxPerB, 6);
+          n.outCursor = y;
+          n.inCursor = y;
+          y += n.h + gapY;
+        });
+      });
+
+      // Sort outLinks by target order & inLinks by source order to eliminate ribbon tangles
+      Object.values(nodeMap).forEach(n => {
+        n.outLinks.sort((a, b) => a.target.order - b.target.order);
+        n.inLinks.sort((a, b) => a.source.order - b.source.order);
+      });
+
+      // Assign ribbon vertical bands
+      Object.values(nodeMap).forEach(n => {
+        const outScale = n.h / (n.outLinks.reduce((s, l) => s + l.value, 0) || 1);
+        n.outLinks.forEach(l => {
+          const lh = l.value * outScale;
+          l.sy0 = n.outCursor;
+          l.sy1 = n.outCursor + lh;
+          n.outCursor += lh;
+        });
+        const inScale = n.h / (n.inLinks.reduce((s, l) => s + l.value, 0) || 1);
+        n.inLinks.forEach(l => {
+          const lh = l.value * inScale;
+          l.ty0 = n.inCursor;
+          l.ty1 = n.inCursor + lh;
+          n.inCursor += lh;
+        });
+      });
+
+      return { W, H, stageNodes, nodeMap, links };
+    }
+
+    function ribbonPath(l) {
+      const x0 = l.source.x + l.source.w;
+      const x1 = l.target.x;
+      const mx = (x0 + x1) / 2;
+      return [
+        `M ${x0} ${l.sy0}`,
+        `C ${mx} ${l.sy0}, ${mx} ${l.ty0}, ${x1} ${l.ty0}`,
+        `L ${x1} ${l.ty1}`,
+        `C ${mx} ${l.ty1}, ${mx} ${l.sy1}, ${x0} ${l.sy1}`,
+        `Z`
+      ].join(" ");
+    }
+
+    // Determine which links & nodes belong to the active highlighted flow chain
+    function getActiveSets(layout, activeNodeId, activeLinkId) {
+      const activeNodes = new Set();
+      const activeLinks = new Set();
+      if (!activeNodeId && !activeLinkId) return { activeNodes, activeLinks, hasFilter: false };
+
+      if (activeLinkId) {
+        const link = layout.links.find(l => l.id === activeLinkId);
+        if (link) {
+          activeLinks.add(link.id);
+          activeNodes.add(link.source.id);
+          activeNodes.add(link.target.id);
+        }
+        return { activeNodes, activeLinks, hasFilter: true };
+      }
+
+      const n = layout.nodeMap[activeNodeId];
+      if (!n) return { activeNodes, activeLinks, hasFilter: false };
+      activeNodes.add(n.id);
+
+      // Trace upstream
+      const upQueue = [n];
+      while (upQueue.length) {
+        const cur = upQueue.shift();
+        cur.inLinks.forEach(l => {
+          if (!activeLinks.has(l.id)) {
+            activeLinks.add(l.id);
+            activeNodes.add(l.source.id);
+            upQueue.push(l.source);
+          }
+        });
+      }
+      // Trace downstream
+      const downQueue = [n];
+      while (downQueue.length) {
+        const cur = downQueue.shift();
+        cur.outLinks.forEach(l => {
+          if (!activeLinks.has(l.id)) {
+            activeLinks.add(l.id);
+            activeNodes.add(l.target.id);
+            downQueue.push(l.target);
+          }
+        });
+      }
+      return { activeNodes, activeLinks, hasFilter: true };
+    }
+
+    // =========================================================================
+    // 4. RENDERING FUNCTIONS
+    // =========================================================================
+    function renderKPIs(data) {
+      const adminTotal = data.s23.filter(l => l.t === "Insurer & Gov Admin/Profit").reduce((s, l) => s + l.v, 0);
+      const hospTotal = data.s23.filter(l => l.t === "Hospital Care").reduce((s, l) => s + l.v, 0);
+      const rxTotal = data.s23.filter(l => l.t === "Retail Rx Drugs").reduce((s, l) => s + l.v, 0);
+
+      const cards = [
+        { label: `Total U.S. Health Spend (${data.year})`, value: fmtB(data.total), sub: `${data.gdpPct} of GDP · ${data.perCapita}/person (${data.yoyGrowth} YoY)` },
+        { label: "Largest End-Use: Hospitals", value: fmtB(hospTotal), sub: `${fmtPct(hospTotal, data.total)} of all spend · Paid 38% by Commercial` },
+        { label: "Fastest-Growing: Retail Rx", value: fmtB(rxTotal), sub: `${fmtPct(rxTotal, data.total)} of all spend · Net of manufacturer rebates` },
+        { label: "Retained Insurer & Gov Admin/Profit", value: fmtB(adminTotal), sub: `Only ${fmtPct(adminTotal, data.total)} of total — claims are 100% de-duped!` }
+      ];
+
+      document.getElementById("kpi-strip").innerHTML = cards.map(c => `
+        <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-1">
+          <div class="text-xs font-medium text-[var(--muted-foreground)]">${c.label}</div>
+          <div class="text-xl sm:text-2xl font-bold font-mono tabular-nums text-[var(--foreground)]">${c.value}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">${c.sub}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderPhiDollarProof(data) {
+      const phiLinks = data.s23.filter(l => l.s === "Private Insurance");
+      const phiTotal = phiLinks.reduce((s, l) => s + l.v, 0);
+      const segments = [
+        { key: "Hospital Care", short: "Hospitals" },
+        { key: "Physician & Clinical", short: "Physicians" },
+        { key: "Other Care (Home/SNF/Dental)", short: "Other Care" },
+        { key: "Retail Rx Drugs", short: "Retail Rx" },
+        { key: "Insurer & Gov Admin/Profit", short: "Retained Insurer Admin & Profit" }
+      ].map(seg => {
+        const v = phiLinks.find(l => l.t === seg.key)?.v || 0;
+        const pct = (v / phiTotal) * 100;
+        const cents = Math.round(pct);
+        return { ...seg, v, pct, cents, color: nodeColor(seg.key) };
+      });
+
+      document.getElementById("phi-dollar-bar").innerHTML = segments.map(s => `
+        <div style="width:${s.pct}%; background-color:${s.color};"
+             class="h-full flex items-center justify-center px-1 text-xs font-bold text-white overflow-hidden whitespace-nowrap border-r border-black/10 last:border-r-0"
+             title="${s.short}: ${s.pct.toFixed(1)}¢ per $1 ($${s.v.toFixed(1)}B)">
+          ${s.pct >= 10 ? `${s.pct.toFixed(0)}¢` : ""}
+        </div>
+      `).join("");
+
+      document.getElementById("phi-dollar-legend").innerHTML = segments.map(s => `
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-sm inline-block shrink-0" style="background-color:${s.color};"></span>
+          <span class="text-[var(--foreground)] font-medium">${s.short}:</span>
+          <span class="font-mono text-[var(--muted-foreground)]">${s.pct.toFixed(1)}¢ (${fmtBShort(s.v)})</span>
+        </div>
+      `).join("");
+    }
+
+    function renderQuickFilters() {
+      document.getElementById("quick-filters").innerHTML = QUICK_FILTERS.map(f => {
+        const isActive = selectedNode === f.id;
+        return `
+          <button data-filter="${f.id || ''}"
+            class="filter-pill px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+              isActive
+                ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent'
+                : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'
+            }">
+            ${f.label}
+          </button>
+        `;
+      }).join("");
+
+      document.querySelectorAll(".filter-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const val = btn.dataset.filter || null;
+          selectedNode = val;
+          renderAll();
+        });
+      });
+    }
+
+    function renderSankey(data) {
+      const layout = computeSankey(data);
+      const { activeNodes, activeLinks, hasFilter } = getActiveSets(
+        layout,
+        hoveredNode || selectedNode,
+        hoveredLink
+      );
+
+      document.getElementById("sankey-title").textContent =
+        `${data.label} — $${data.total.toLocaleString("en-US", { minimumFractionDigits: 1 })}B Total (Conserved Across All 3 Stages)`;
+      document.getElementById("stage1-sum").textContent = `(${fmtB(data.total)})`;
+      document.getElementById("stage2-sum").textContent = `(${fmtB(data.total)})`;
+      document.getElementById("stage3-sum").textContent = `(${fmtB(data.total)})`;
+
+      const fg = getCssVar("--foreground");
+      const muted = getCssVar("--muted-foreground");
+      const cardBg = getCssVar("--card");
+
+      // Build SVG string with linearGradients for smooth source->target ribbon blending
+      const defs = layout.links.map(l => `
+        <linearGradient id="grad-${l.id}" gradientUnits="userSpaceOnUse" x1="${l.source.x + l.source.w}" x2="${l.target.x}">
+          <stop offset="0%" stop-color="${nodeColor(l.source.id)}" />
+          <stop offset="100%" stop-color="${nodeColor(l.target.id)}" />
+        </linearGradient>
+      `).join("");
+
+      const linkPaths = layout.links.map(l => {
+        const isActive = !hasFilter || activeLinks.has(l.id);
+        const isDirectHover = hoveredLink === l.id;
+        const opacity = isDirectHover ? 0.9 : (hasFilter ? (isActive ? 0.72 : 0.08) : 0.36);
+        return `
+          <path class="sankey-link" data-link="${l.id}" d="${ribbonPath(l)}"
+                fill="url(#grad-${l.id})" opacity="${opacity}" />
+        `;
+      }).join("");
+
+      const nodeGroups = Object.values(layout.nodeMap).map(n => {
+        const isActive = !hasFilter || activeNodes.has(n.id);
+        const isSelected = selectedNode === n.id;
+        const col = nodeColor(n.id);
+        const opacity = isActive ? 1 : 0.28;
+        const midY = n.y + n.h / 2;
+
+        // Label placement: Stage 0 left of bar, Stage 2 right of bar, Stage 1 centered inside pill above/beside
+        let labelSvg = "";
+        const valText = `${fmtBShort(n.value)} (${fmtPct(n.value, data.total)})`;
+        if (n.stage === 0) {
+          labelSvg = `
+            <text x="${n.x - 10}" y="${midY - 3}" text-anchor="end" font-size="12.5" font-weight="700" fill="${fg}">${n.id}</text>
+            <text x="${n.x - 10}" y="${midY + 13}" text-anchor="end" font-size="12" font-family="ui-monospace, SFMono-Regular, monospace" fill="${muted}">${valText}</text>
+          `;
+        } else if (n.stage === 2) {
+          labelSvg = `
+            <text x="${n.x + n.w + 10}" y="${midY - 3}" text-anchor="start" font-size="12.5" font-weight="700" fill="${fg}">${n.id}</text>
+            <text x="${n.x + n.w + 10}" y="${midY + 13}" text-anchor="start" font-size="12" font-family="ui-monospace, SFMono-Regular, monospace" fill="${muted}">${valText}</text>
+          `;
+        } else {
+          // Stage 1: Crisp floating label chip centered right on the node
+          const labelW = Math.max(n.id.length * 7.6 + 18, valText.length * 7.1 + 18);
+          const chipX = n.x + n.w / 2 - labelW / 2;
+          const chipY = midY - 19;
+          labelSvg = `
+            <rect x="${chipX}" y="${chipY}" width="${labelW}" height="38" rx="7"
+                  fill="${cardBg}" fill-opacity="0.93" stroke="${isSelected ? col : getCssVar('--border')}" stroke-width="${isSelected ? 2 : 1}" />
+            <text x="${n.x + n.w / 2}" y="${midY - 3}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${fg}">${n.id}</text>
+            <text x="${n.x + n.w / 2}" y="${midY + 13}" text-anchor="middle" font-size="12" font-family="ui-monospace, SFMono-Regular, monospace" fill="${muted}">${valText}</text>
+          `;
+        }
+
+        return `
+          <g class="sankey-node" data-node="${n.id}" opacity="${opacity}">
+            <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="4"
+                  fill="${col}" stroke="${isSelected ? fg : 'none'}" stroke-width="${isSelected ? 2 : 0}" />
+            ${labelSvg}
+          </g>
+        `;
+      }).join("");
+
+      const container = document.getElementById("sankey-container");
+      container.innerHTML = `
+        <svg viewBox="0 0 ${layout.W} ${layout.H}" class="w-full h-auto block select-none" role="img" aria-label="3-Stage U.S. Healthcare Money Flow Sankey Diagram">
+          <defs>${defs}</defs>
+          <g>${linkPaths}</g>
+          <g>${nodeGroups}</g>
+        </svg>
+      `;
+
+      // Attach interactions
+      const tooltip = document.getElementById("tooltip");
+      function positionTooltip(e) {
+        const pad = 14;
+        let x = e.clientX + pad;
+        let y = e.clientY + pad;
+        const rect = tooltip.getBoundingClientRect();
+        if (x + rect.width > window.innerWidth - 10) x = e.clientX - rect.width - pad;
+        if (y + rect.height > window.innerHeight - 10) y = e.clientY - rect.height - pad;
+        tooltip.style.left = `${Math.max(8, x)}px`;
+        tooltip.style.top = `${Math.max(8, y)}px`;
+      }
+
+      container.querySelectorAll(".sankey-link").forEach(el => {
+        const link = layout.links.find(l => l.id === el.dataset.link);
+        el.addEventListener("mouseenter", e => {
+          hoveredLink = link.id;
+          hoveredNode = null;
+          updateHighlights(layout);
+          tooltip.innerHTML = `
+            <div class="font-bold text-[var(--foreground)] mb-1">${link.source.id} &rarr; ${link.target.id}</div>
+            <div class="font-mono text-sm font-bold text-[var(--primary)] mb-1">$${link.value.toFixed(1)}B <span class="text-xs font-normal text-[var(--muted-foreground)]">(${fmtPct(link.value, data.total)} of total NHE)</span></div>
+            <div class="text-[var(--muted-foreground)] mb-1.5">
+              <strong>${fmtPct(link.value, link.source.value)}</strong> of ${link.source.id} &bull; <strong>${fmtPct(link.value, link.target.value)}</strong> of ${link.target.id}
+            </div>
+            <div class="pt-1.5 border-t border-[var(--border)] text-[var(--muted-foreground)] leading-snug">${link.note}</div>
+          `;
+          tooltip.classList.remove("hidden");
+          positionTooltip(e);
+        });
+        el.addEventListener("mousemove", positionTooltip);
+        el.addEventListener("mouseleave", () => {
+          hoveredLink = null;
+          tooltip.classList.add("hidden");
+          updateHighlights(layout);
+        });
+      });
+
+      container.querySelectorAll(".sankey-node").forEach(el => {
+        const node = layout.nodeMap[el.dataset.node];
+        el.addEventListener("mouseenter", e => {
+          hoveredNode = node.id;
+          hoveredLink = null;
+          updateHighlights(layout);
+          tooltip.innerHTML = `
+            <div class="flex items-center gap-1.5 font-bold text-[var(--foreground)] mb-1">
+              <span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:${nodeColor(node.id)}"></span>
+              ${node.id}
+            </div>
+            <div class="text-[var(--muted-foreground)] mb-1">${node.role}</div>
+            <div class="font-mono text-sm font-bold text-[var(--primary)] mb-1.5">$${node.value.toFixed(1)}B <span class="text-xs font-normal text-[var(--muted-foreground)]">(${fmtPct(node.value, data.total)} of NHE)</span></div>
+            <div class="text-[var(--muted-foreground)]">Click to lock &amp; inspect full inflows, outflows &amp; startup margin lens below.</div>
+          `;
+          tooltip.classList.remove("hidden");
+          positionTooltip(e);
+        });
+        el.addEventListener("mousemove", positionTooltip);
+        el.addEventListener("mouseleave", () => {
+          hoveredNode = null;
+          tooltip.classList.add("hidden");
+          updateHighlights(layout);
+        });
+        el.addEventListener("click", () => {
+          selectedNode = selectedNode === node.id ? null : node.id;
+          renderAll();
+        });
+      });
+    }
+
+    // Fast opacity update without tearing down SVG DOM on hover
+    function updateHighlights(layout) {
+      const { activeNodes, activeLinks, hasFilter } = getActiveSets(
+        layout,
+        hoveredNode || selectedNode,
+        hoveredLink
+      );
+      document.querySelectorAll(".sankey-link").forEach(el => {
+        const id = el.dataset.link;
+        const isActive = !hasFilter || activeLinks.has(id);
+        const isDirectHover = hoveredLink === id;
+        el.setAttribute("opacity", isDirectHover ? 0.9 : (hasFilter ? (isActive ? 0.72 : 0.08) : 0.36));
+      });
+      document.querySelectorAll(".sankey-node").forEach(el => {
+        const id = el.dataset.node;
+        const isActive = !hasFilter || activeNodes.has(id);
+        el.setAttribute("opacity", isActive ? 1 : 0.28);
+      });
+    }
+
+    function renderInspector(data) {
+      const layout = computeSankey(data);
+      const focusId = selectedNode || "Private Insurance";
+      const n = layout.nodeMap[focusId];
+      const meta = NODE_META[focusId];
+      const col = nodeColor(focusId);
+
+      // Compute 2024 vs 2026 growth for this node
+      const l24 = computeSankey(DATASETS["2024"]).nodeMap[focusId].value;
+      const l26 = computeSankey(DATASETS["2026"]).nodeMap[focusId].value;
+      const growth2426 = (((l26 - l24) / l24) * 100).toFixed(1);
+
+      const inflowsHtml = n.inLinks.length ? n.inLinks.slice().sort((a, b) => b.value - a.value).map(l => `
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="font-medium text-[var(--foreground)]">${l.source.id}</span>
+            <span class="font-mono text-[var(--muted-foreground)]">$${l.value.toFixed(1)}B (${fmtPct(l.value, n.value)})</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[var(--background)] overflow-hidden">
+            <div class="h-full rounded-full" style="width:${(l.value / n.value) * 100}%; background:${nodeColor(l.source.id)};"></div>
+          </div>
+        </div>
+      `).join("") : `<div class="text-xs text-[var(--muted-foreground)] italic">Original funding source (Stage 1 entry point — funded by taxes, employer revenue, or household income).</div>`;
+
+      const outflowsHtml = n.outLinks.length ? n.outLinks.slice().sort((a, b) => b.value - a.value).map(l => `
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="font-medium text-[var(--foreground)]">${l.target.id}</span>
+            <span class="font-mono text-[var(--muted-foreground)]">$${l.value.toFixed(1)}B (${fmtPct(l.value, n.value)})</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[var(--background)] overflow-hidden">
+            <div class="h-full rounded-full" style="width:${(l.value / n.value) * 100}%; background:${nodeColor(l.target.id)};"></div>
+          </div>
+        </div>
+      `).join("") : `<div class="text-xs text-[var(--muted-foreground)] italic">Final de-duplicated destination (Stage 3 end-use — dollars terminate here and are not passed further).</div>`;
+
+      document.getElementById("node-breakdown-card").innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-[var(--border)]">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm inline-block" style="background:${col};"></span>
+              <h3 class="text-base font-bold text-[var(--foreground)]">${n.id}</h3>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">${meta.role}</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)]">${meta.desc}</p>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-lg font-bold font-mono tabular-nums text-[var(--foreground)]">${fmtB(n.value)}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${fmtPct(n.value, data.total)} of ${data.year} · +${growth2426}% (2024&rarr;26)</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
+          <div class="space-y-2.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Where Its Dollars Come From (Inflows)</div>
+            ${inflowsHtml}
+          </div>
+          <div class="space-y-2.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Where Its Dollars Land (Outflows)</div>
+            ${outflowsHtml}
+          </div>
+        </div>
+      `;
+
+      document.getElementById("founder-lens-card").innerHTML = `
+        <div class="flex items-center gap-2 pb-2 border-b border-[var(--border)]">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold">$</span>
+          <h3 class="text-sm font-bold text-[var(--foreground)]">Founder's Startup Margin Lens</h3>
+        </div>
+        <p class="text-xs text-[var(--foreground)] leading-relaxed">${meta.startupLens}</p>
+        <div class="pt-2 border-t border-[var(--border)] space-y-1.5 text-xs text-[var(--muted-foreground)]">
+          <div class="flex justify-between">
+            <span>2024 Audited Actual:</span>
+            <span class="font-mono font-semibold text-[var(--foreground)]">$${l24.toFixed(1)}B</span>
+          </div>
+          <div class="flex justify-between">
+            <span>2026 CMS Projection:</span>
+            <span class="font-mono font-semibold text-[var(--foreground)]">$${l26.toFixed(1)}B</span>
+          </div>
+          <div class="flex justify-between">
+            <span>2034 CMS Forecast:</span>
+            <span class="font-mono font-semibold text-[var(--foreground)]">$${computeSankey(DATASETS["2034"]).nodeMap[focusId].value.toFixed(1)}B</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateYearButtons() {
+      document.querySelectorAll(".year-btn").forEach(btn => {
+        const active = btn.dataset.year === currentYear;
+        btn.className = `year-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+          active
+            ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+            : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+        }`;
+      });
+    }
+
+    function renderAll() {
+      const data = DATASETS[currentYear];
+      document.getElementById("vintage-badge").textContent = data.badge;
+      updateYearButtons();
+      renderKPIs(data);
+      renderPhiDollarProof(data);
+      renderQuickFilters();
+      renderSankey(data);
+      renderInspector(data);
+    }
+
+    // Wire up controls & live theme syncing
+    document.querySelectorAll(".year-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentYear = btn.dataset.year;
+        renderAll();
+      });
+    });
+
+    document.getElementById("btn-trace-phi").addEventListener("click", () => {
+      selectedNode = "Private Insurance";
+      renderAll();
+    });
+
+    const themeBtn = document.getElementById("theme-toggle");
+    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      document.documentElement.classList.add("dark");
+      themeBtn.textContent = "Light Mode";
+    }
+    themeBtn.addEventListener("click", () => {
+      const isDark = document.documentElement.classList.toggle("dark");
+      themeBtn.textContent = isDark ? "Light Mode" : "Dark Mode";
+      renderAll();
+    });
+    window.addEventListener("themechange", renderAll);
+    renderAll();
+  </script>
+</body>
+</html>
