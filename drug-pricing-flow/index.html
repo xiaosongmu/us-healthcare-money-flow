@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Where Does a $1,000 Drug Really Go? — Interactive Money Flow Funnel</title>
+  <meta name="description" content="Follow every dollar of a $1,000 sticker-price drug across Patient, Employer Plan, PBM & Offshore GPO, Retail Pharmacy, Wholesaler, and Pharma." />
+  <meta property="og:title" content="Where Does a $1,000 Drug Really Go? — Interactive Money Flow Funnel" />
+  <meta property="og:description" content="Interactive step-by-step funnel & closed-loop ledger mapping a $1,000 drug across Employer Plan, PBM, Pharmacy, Wholesaler, and Pharma." />
+  <meta property="og:type" content="website" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #0f4c81;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --c-employer: #0f4c81;
+      --c-patient: #0284c7;
+      --c-pbm: #dc2626;
+      --c-pharmacy: #0d9488;
+      --c-wholesaler: #64748b;
+      --c-pharma: #7c3aed;
+      --c-savings: #16a34a;
+    }
+    html.dark {
+      --background: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #38bdf8;
+      --primary-foreground: #0b1120;
+      --secondary: #1e293b;
+      --c-employer: #3b82f6;
+      --c-patient: #38bdf8;
+      --c-pbm: #f87171;
+      --c-pharmacy: #2dd4bf;
+      --c-wholesaler: #94a3b8;
+      --c-pharma: #a78bfa;
+      --c-savings: #4ade80;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+    .funnel-stage {
+      transition: opacity 220ms ease, transform 220ms ease, filter 220ms ease;
+    }
+    .funnel-dim {
+      opacity: 0.25;
+      filter: grayscale(0.4);
+    }
+    .actor-node {
+      transition: opacity 180ms ease, filter 180ms ease;
+      cursor: pointer;
+    }
+    .actor-node:hover {
+      filter: brightness(1.06);
+    }
+    .flow-edge {
+      transition: opacity 180ms ease, stroke-width 180ms ease;
+      cursor: pointer;
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -24; }
+    }
+    .animated-dash {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.1s linear infinite;
+    }
+    #tooltip {
+      pointer-events: none;
+      transition: opacity 120ms ease;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Top Cross-Navigation & Header -->
+    <header class="space-y-4 pb-4 border-b border-[var(--border)]">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <nav class="inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs">
+          <a href="../" class="px-3 py-1.5 rounded-lg font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition-colors">
+            &larr; Macro: $6.02T Healthcare Sankey
+          </a>
+          <span class="px-3 py-1.5 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">
+            Micro: $1,000 Drug Money Flow
+          </span>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">
+            100% Zero-Sum Accounting
+          </span>
+          <button id="theme-toggle" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer">
+            Dark Mode
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div class="space-y-1.5 min-w-0">
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--foreground)]">
+            Follow the $1,000 Drug: From Fictional Sticker Price to True Net Cash
+          </h1>
+          <p class="text-sm text-[var(--muted-foreground)] max-w-3xl">
+            Why a drug with a <strong class="text-[var(--foreground)]">$1,000 sticker price</strong> leaves Pharma with less than half while PBMs extract up to $100+ (or $915 on specialty generics). Every dollar below reconciles to <strong class="text-[var(--foreground)]">$0.00</strong> across all actors.
+          </p>
+        </div>
+
+        <!-- Patient Benefit Phase Toggle -->
+        <div class="flex flex-col items-start lg:items-end gap-1 shrink-0">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Patient Cost-Share Phase</span>
+          <div class="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[var(--card)] border border-[var(--border)]" role="tablist" aria-label="Patient benefit phase">
+            <button data-phase="coinsurance" class="phase-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer">
+              20% Coinsurance
+            </button>
+            <button data-phase="deductible" class="phase-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer">
+              In HDHP Deductible
+            </button>
+            <button data-phase="copay" class="phase-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer">
+              Flat $40 Copay
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Scenario Selector Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5" id="scenario-tabs"></div>
+    </header>
+
+    <!-- Live KPI Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="kpi-strip"></section>
+
+    <!-- Dynamic Insight Alert Banner -->
+    <section id="insight-banner" class="rounded-xl border px-4 py-3 text-sm flex items-start gap-3"></section>
+
+    <!-- Main Centerpiece: Step-by-Step Visual Funnel -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+        <div>
+          <h2 class="text-base font-bold text-[var(--foreground)]" id="funnel-title">
+            Step-by-Step Money Flow Funnel ($1,000 Sticker &rarr; True Net Spend)
+          </h2>
+          <p class="text-xs text-[var(--muted-foreground)]" id="funnel-subtitle">
+            Read top-to-bottom, or step through each stage to trace how cash enters upfront and rebates claw back 90&ndash;180 days later.
+          </p>
+        </div>
+
+        <!-- Step Controls -->
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <button id="play-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity cursor-pointer">
+            &#9654; Play Step-by-Step
+          </button>
+          <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)]" id="step-pills"></div>
+        </div>
+      </div>
+
+      <!-- Active Step Narration Card -->
+      <div id="step-narration" class="rounded-xl bg-[var(--secondary)] border border-[var(--border)] px-4 py-3 text-xs sm:text-sm text-[var(--foreground)]"></div>
+
+      <!-- Responsive SVG Funnel Container -->
+      <div class="w-full overflow-x-auto">
+        <div id="funnel-svg-wrap" class="min-w-[720px]"></div>
+      </div>
+    </section>
+
+    <!-- Secondary Row: Actor-to-Actor Cash Flow Loop + Closed-Loop Ledger -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+
+      <!-- Actor-to-Actor Cash Loop Diagram (7 cols) -->
+      <section class="xl:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3 flex flex-col">
+        <div class="flex items-start justify-between gap-2 pb-2 border-b border-[var(--border)]">
+          <div>
+            <h2 class="text-base font-bold text-[var(--foreground)]">
+              Who Pays Whom? (Actor-to-Actor Cash Loop)
+            </h2>
+            <p class="text-xs text-[var(--muted-foreground)]">
+              Click or hover any actor to isolate their exact incoming &amp; outgoing dollars. Dashed red arrows = delayed back-end rebates/clawbacks.
+            </p>
+          </div>
+          <button id="reset-actor-btn" class="hidden px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--secondary)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer shrink-0">
+            Show All
+          </button>
+        </div>
+
+        <div class="w-full overflow-x-auto flex-1 flex items-center">
+          <div id="network-svg-wrap" class="w-full min-w-[540px]"></div>
+        </div>
+
+        <!-- Actor Detail Strip -->
+        <div id="actor-detail-strip" class="rounded-xl bg-[var(--secondary)] border border-[var(--border)] px-3.5 py-2.5 text-xs text-[var(--muted-foreground)]"></div>
+      </section>
+
+      <!-- Closed-Loop Accounting Ledger (5 cols) -->
+      <section class="xl:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3 flex flex-col">
+        <div class="pb-2 border-b border-[var(--border)]">
+          <h2 class="text-base font-bold text-[var(--foreground)]">
+            Closed-Loop Zero-Sum Ledger
+          </h2>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Every actor&rsquo;s gross cash in minus cash out. Click any row to highlight that actor on the map.
+          </p>
+        </div>
+
+        <div class="overflow-x-auto flex-1">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase tracking-wider text-[11px]">
+                <th class="py-2 pr-2 font-semibold">Actor</th>
+                <th class="py-2 px-2 font-semibold text-right">Cash Out</th>
+                <th class="py-2 px-2 font-semibold text-right">Cash In</th>
+                <th class="py-2 pl-2 font-semibold text-right">Net Position</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-body" class="divide-y divide-[var(--border)]"></tbody>
+            <tfoot id="ledger-foot" class="border-t-2 border-[var(--border)] font-bold"></tfoot>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Side-by-Side Comparison: Legacy PBM vs Transparent PBM -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+        <div>
+          <h2 class="text-base font-bold text-[var(--foreground)]">
+            Side-by-Side Comparison: Same $1,000 Brand Drug (Legacy PBM vs. Transparent PBM)
+          </h2>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Pharma nets the exact same <strong class="text-[var(--foreground)]">$490</strong> in both models&mdash;the difference is whether the PBM + offshore GPO skims $100 or charges a flat $10 pass-through fee.
+          </p>
+        </div>
+        <span id="comp-phase-badge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--secondary)] border border-[var(--border)] text-[var(--foreground)] self-start"></span>
+      </div>
+
+      <div id="comparison-bars" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- 2026 Regulatory Context & Source Notes -->
+    <footer class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3 text-xs text-[var(--muted-foreground)]">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-sm font-bold text-[var(--foreground)]">
+          2026 Regulatory Disruption: Which Arrows Are Breaking?
+        </h3>
+        <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)]">
+          Updated Dec 2026
+        </span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="p-3 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-1">
+          <div class="font-bold text-[var(--foreground)]">1. CAA 2026 (Signed Feb 3, 2026)</div>
+          <p>Mandates <strong>100% pass-through</strong> of all manufacturer rebates, GPO fees, and remuneration to ERISA employer plans (effective plan years on/after Aug 3, 2028) and bans spread pricing in Medicare Part D.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-1">
+          <div class="font-bold text-[var(--foreground)]">2. DOL Final PBM Rule (Nov 2, 2026)</div>
+          <p>Effective <strong>July 1, 2027</strong>, PBMs must disclose drug-level spread compensation, affiliate GPO fees, and open manufacturer contracts to annual ERISA employer audits.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-1">
+          <div class="font-bold text-[var(--foreground)]">3. 2026 FTC PBM Settlements</div>
+          <p>Express Scripts (Feb 2026) agreed to <strong>reshore Ascent from Switzerland</strong> and move pharmacies to cost-plus by Jan 2027; CVS Caremark/Zinc settled July 2026; OptumRx/Emisar tentative pact June 2026.</p>
+        </div>
+      </div>
+      <p class="pt-1 text-[11px]">
+        <strong>Methodology &amp; Sources:</strong> Illustrative commercial per-prescription models calibrated to Drug Channels Institute (Adam Fein) 2025&ndash;2026 gross-to-net economics (~47% average brand rebate/concession, ~2% wholesaler margin, ~1.5% retail brand margin), Berkeley Research Group (BRG) gross-to-net studies, and the FTC 2024&ndash;2025 PBM Staff Reports on specialty generic markups (&gt;1,000% over NADAC). Every scenario strictly satisfies zero-sum cash conservation (&Sigma; Net Positions = $0).
+      </p>
+    </footer>
+  </div>
+
+  <!-- Floating Tooltip -->
+  <div id="tooltip" class="fixed z-50 opacity-0 max-w-xs rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-xl px-3.5 py-2.5 text-xs text-[var(--foreground)]"></div>
+
+  <script>
+    // =========================================================================
+    // DATA MODEL — 3 Scenarios x 3 Patient Benefit Phases (100% Zero-Sum Math)
+    // =========================================================================
+    const ACTOR_META = {
+      patient:    { name: "Patient",            short: "Patient",     colorVar: "--c-patient",    role: "Employee picking up Rx at counter" },
+      employer:   { name: "Employer Plan",      short: "Employer",    colorVar: "--c-employer",   role: "Self-funded ERISA health plan" },
+      pbm:        { name: "PBM + Offshore GPO", short: "PBM + GPO",   colorVar: "--c-pbm",        role: "Middleman + Ascent/Emisar/Zinc" },
+      pharmacy:   { name: "Retail Pharmacy",    short: "Pharmacy",    colorVar: "--c-pharmacy",   role: "Dispensing retail/specialty pharmacy" },
+      wholesaler: { name: "Wholesaler",         short: "Wholesaler",  colorVar: "--c-wholesaler", role: "McKesson / Cencora / Cardinal (~2%)" },
+      pharma:     { name: "Pharma Company",     short: "Pharma",      colorVar: "--c-pharma",     role: "Drug manufacturer (sets WAC sticker)" }
+    };
+
+    function buildModel(scenarioId, phaseId) {
+      if (scenarioId === "legacy_brand") {
+        // Brand Drug: $1,000 WAC Sticker, $980 Pharmacy Buy ($960 Pharma + $20 Wholesaler)
+        // POS Billed Total = $1,005; Pharmacy receives $995 (+$15 profit); PBM keeps $10 spread
+        // Back-end 90-180d later: Pharma pays $470 to PBM+GPO ($380 "Rebate" + $90 "GPO/Admin Fees")
+        // PBM passes $380 to Employer, keeps $90 GPO fees (+$10 spread = $100 total). Pharma nets $490.
+        let patPay, empUpfront, pbmToPharm, phaseNote;
+        if (phaseId === "coinsurance") {
+          patPay = 200; empUpfront = 805; pbmToPharm = 795;
+          phaseNote = "Patient owes 20% coinsurance calculated on the fictional $1,000 sticker price ($200)—which ends up being 32% of the true $625 net cost (and 41% of Pharma's $490 net!).";
+        } else if (phaseId === "deductible") {
+          patPay = 995; empUpfront = 10; pbmToPharm = 0;
+          phaseNote = "THE DEDUCTIBLE SCANDAL: The sick patient pays $995 out of pocket at the counter—then 6 months later the Employer receives a $380 rebate check (netting a +$370 PROFIT off their own employee's illness) while PBM keeps $100!";
+        } else {
+          patPay = 40; empUpfront = 965; pbmToPharm = 955;
+          phaseNote = "With a flat $40 copay, the patient is shielded at the counter—so the Employer absorbs almost the entire gross-to-net inflation ($965 upfront, $585 net after $380 rebate) plus the PBM's $100 skim.";
+        }
+
+        const empNet = -(empUpfront - 380); // positive means profit!
+        const patNet = -patPay;
+
+        const edges = [
+          { id: "e_pharm_whol", from: "pharmacy", to: "wholesaler", amount: 980, step: 2, type: "supply", label: "Buys bottle: $980", detail: "Pharmacy buys the $1,000 WAC drug from the wholesaler at ~2% discount ($980)." },
+          { id: "e_whol_pharma", from: "wholesaler", to: "pharma", amount: 960, step: 2, type: "supply", label: "Gross invoice: $960", detail: "Wholesaler keeps $20 distribution fee (~2%) and sends $960 gross invoice cash to Pharma." },
+          { id: "e_pat_pharm", from: "patient", to: "pharmacy", amount: patPay, step: 2, type: "pos", label: `Counter OOP: $${patPay}`, detail: `Patient pays $${patPay} directly at the pharmacy register based on the inflated sticker price.` },
+          { id: "e_emp_pbm", from: "employer", to: "pbm", amount: empUpfront, step: 2, type: "pos", label: `Billed upfront: $${empUpfront}`, detail: `PBM bills the Employer Plan $${empUpfront} upfront (gross billed to Plan + Patient = $1,005).` },
+          ...(pbmToPharm > 0 ? [{ id: "e_pbm_pharm", from: "pbm", to: "pharmacy", amount: pbmToPharm, step: 2, type: "pos", label: `Rx reimb.: $${pbmToPharm}`, detail: `PBM reimburses Pharmacy $${pbmToPharm} (with Patient's $${patPay}, Pharmacy gets $995 total -> +$15 net profit; PBM keeps $10 spread).` }] : []),
+          { id: "e_pharma_pbm", from: "pharma", to: "pbm", amount: 470, step: 3, type: "rebate", label: "Rebates + GPO fees: $470", detail: "90-180 days later, Pharma wires $470 back to PBM/Offshore GPO ($380 labeled 'Rebate' + $90 labeled 'GPO/Admin/Data Fees') to buy formulary placement." },
+          { id: "e_pbm_emp", from: "pbm", to: "employer", amount: 380, step: 4, type: "rebate", label: "'100% Rebate' check: $380", detail: "PBM sends $380 back to the Employer claiming '100% rebate pass-through'—while quietly retaining the $90 rebranded as offshore GPO/admin fees (plus $10 spread = $100 total). Patient gets $0 back." }
+        ];
+
+        const ledger = [
+          { id: "patient",    out: patPay,     inc: 0,           net: patNet,  note: phaseId === "deductible" ? "Pays $995 for a $490-net drug; $0 rebate shared" : `Pays $${patPay} off $1,000 sticker; $0 rebate back` },
+          { id: "employer",   out: empUpfront, inc: 380,         net: empNet,  note: empNet > 0 ? "Receives $380 rebate after paying $10 -> nets +$370!" : `Pays $${empUpfront} upfront, waits 6 mos for $380 rebate` },
+          { id: "pbm",        out: pbmToPharm + 380, inc: empUpfront + 470, net: 100, note: "$10 POS spread + $90 offshore GPO/admin fees" },
+          { id: "pharmacy",   out: 980,        inc: patPay + pbmToPharm, net: 15, note: "Buys at $980, collects $995 -> razor-thin 1.5% margin" },
+          { id: "wholesaler", out: 960,        inc: 980,         net: 20,      note: "~2% physical distribution & logistics margin" },
+          { id: "pharma",     out: 470,        inc: 960,         net: 490,     note: "Keeps only 49% of $1,000 sticker after $470 kickback" }
+        ];
+
+        const funnelSteps = [
+          {
+            step: 1,
+            title: "1. Fictional Sticker Price (WAC)",
+            barWidth: 1000,
+            barLabel: "$1,000 List / Sticker Price",
+            barColor: "var(--c-pharma)",
+            badge: "Set by Pharma",
+            narration: "Pharma sets a $1,000 Wholesale Acquisition Cost (WAC)—intentionally ~2x higher than the $490 it actually expects to keep—solely to fund the $470 rebate/fee pool required to get on the Big 3 PBM's formulary.",
+            peels: []
+          },
+          {
+            step: 2,
+            title: "2. Counter Billing & Physical Supply",
+            barWidth: 1005,
+            barLabel: `$1,005 Gross Paid Upfront (Employer $${empUpfront} + Patient $${patPay})`,
+            barColor: "var(--c-employer)",
+            badge: "Day 1 at Counter",
+            narration: `Pharmacy buys the bottle for $980 (Wholesaler keeps $20; Pharma gets $960 gross). At the register, Patient pays $${patPay} and PBM bills Employer $${empUpfront} ($1,005 gross). Pharmacy collects $995 (+$15 profit); PBM keeps $10 spread.`,
+            peels: [
+              { label: "Wholesaler Margin", amount: 20, color: "var(--c-wholesaler)", side: "left", note: "Physical logistics" },
+              { label: "Pharmacy Net Margin", amount: 15, color: "var(--c-pharmacy)", side: "left", note: "$995 rev - $980 buy" },
+              { label: "PBM Claim Spread", amount: 10, color: "var(--c-pbm)", side: "right", note: "$1,005 billed - $995 paid" }
+            ]
+          },
+          {
+            step: 3,
+            title: "3. The Hidden Back-End Kickback",
+            barWidth: 960,
+            barLabel: "$960 Pharma Gross -> -$470 Wired Back to PBM / Offshore GPO",
+            barColor: "var(--c-pbm)",
+            badge: "90-180 Days Later",
+            narration: "Months after the patient swallowed the pills, Pharma wires $470 (47% of sticker!) back to the PBM's captive GPO (Switzerland/Ireland): $380 is labeled 'Rebates' and $90 is rebranded as 'Admin / GPO / Data Fees.'",
+            peels: [
+              { label: "Rebranded GPO / Admin Fees", amount: 90, color: "var(--c-pbm)", side: "right", note: "Kept by PBM + Offshore GPO!" },
+              { label: "Labeled 'Rebate' Pool", amount: 380, color: "var(--c-savings)", side: "left", note: "Routed back to Employer" }
+            ]
+          },
+          {
+            step: 4,
+            title: "4. '100% Rebate Pass-Through' Split",
+            barWidth: 625,
+            barLabel: `$625 True Net System Spend (Employer ${empNet > 0 ? "+$370 profit" : "$" + Math.abs(empNet)} | Patient $${patPay})`,
+            barColor: "var(--c-patient)",
+            badge: "Net After Rebate",
+            narration: `PBM sends the $380 'rebate' back to the Employer (dropping net system spend from $1,005 to $625), keeps $100 total ($10 spread + $90 GPO fees), and shares $0 with the Patient.`,
+            peels: [
+              { label: "PBM + GPO Total Take", amount: 100, color: "var(--c-pbm)", side: "right", note: "$10 spread + $90 GPO fees" }
+            ]
+          },
+          {
+            step: 5,
+            title: "5. Final Settlement: Who Kept the $625?",
+            barWidth: 625,
+            barLabel: "Final Net Allocation ($625 Paid = $625 Kept)",
+            barColor: "var(--c-pharma)",
+            badge: "Zero-Sum Settled",
+            narration: "Bottom line: On a $1,000 sticker-price brand drug, Pharma keeps $490 (78.4% of net spend), PBM+GPO keeps $100 (16.0%), Wholesaler keeps $20 (3.2%), and the Retail Pharmacy dispensing the drug keeps just $15 (2.4%).",
+            finalSegments: [
+              { id: "pharma",     label: "Pharma",     amount: 490, color: "var(--c-pharma)" },
+              { id: "pbm",        label: "PBM + GPO",  amount: 100, color: "var(--c-pbm)" },
+              { id: "wholesaler", label: "Wholesaler", amount: 20,  color: "var(--c-wholesaler)" },
+              { id: "pharmacy",   label: "Pharmacy",   amount: 15,  color: "var(--c-pharmacy)" }
+            ],
+            paidSegments: empNet > 0
+              ? [
+                  { id: "patient",  label: "Patient Paid $995", amount: 625, color: "var(--c-patient)", sub: "(Net of Employer's +$370 rebate windfall)" }
+                ]
+              : [
+                  { id: "employer", label: "Employer Net", amount: Math.abs(empNet), color: "var(--c-employer)" },
+                  { id: "patient",  label: "Patient OOP",  amount: patPay,           color: "var(--c-patient)" }
+                ]
+          }
+        ];
+
+        return {
+          id: scenarioId,
+          name: "Brand Drug — Legacy Big 3 PBM",
+          tag: "Rebate + GPO Skim",
+          sticker: 1000,
+          netTotal: 625,
+          pharmaNet: 490,
+          pbmNet: 100,
+          pharmacyNet: 15,
+          wholesalerNet: 20,
+          patNet,
+          empNet,
+          rebateTotal: 470,
+          rebateToEmp: 380,
+          insightType: phaseId === "deductible" ? "danger" : "warning",
+          insightTitle: phaseId === "deductible" ? "Negative Net Plan Cost: Employer Profits Off Sick Employee's Deductible" : "The Gross-to-Net Illusion: $510 Disappears Between Sticker ($1,000) & Pharma's Pocket ($490)",
+          insightBody: phaseNote,
+          edges,
+          ledger,
+          funnelSteps
+        };
+      }
+
+      if (scenarioId === "spread_generic") {
+        // Specialty Generic: $1,000 PBM Billed Price for a $60 Generic (FTC 2025 Specialty Generic Report pattern)
+        // Supply chain: Pharmacy buys for $60 (Wholesaler $5, Generic Pharma $55)
+        // Pharmacy allowed reimbursement = $85 (+$25 profit). PBM pockets $915 pure spread / owned-specialty markup!
+        let patPay, empUpfront, pbmPharmFlow, pbmPharmLabel, pbmPharmDetail, phaseNote;
+        if (phaseId === "coinsurance") {
+          patPay = 200; empUpfront = 800; pbmPharmFlow = -115; // Pharmacy remits $115 clawback back to PBM
+          pbmPharmLabel = "Clawback / DIR: $115";
+          pbmPharmDetail = "Patient paid $200 at the counter, but PBM only allows Pharmacy $85—so PBM claws back $115 from the pharmacy (or keeps all $915 inside its own specialty pharmacy)!";
+          phaseNote = "THE FTC SPECIALTY GENERIC TRAP: Patient pays $200 coinsurance—more than 3x the drug's entire $60 acquisition cost! With zero rebates on generics, the PBM pockets $915 (91.5% of every dollar).";
+        } else if (phaseId === "deductible") {
+          patPay = 1000; empUpfront = 0; pbmPharmFlow = -915;
+          pbmPharmLabel = "PBM Spread / Clawback: $915";
+          pbmPharmDetail = "Patient pays the entire $1,000 PBM-inflated deductible price for a $60 generic! Pharmacy keeps $85 (+$25 profit) and PBM pockets $915 (either via DIR clawback or its owned specialty pharmacy).";
+          phaseNote = "WORST-CASE SPREAD PRICING: Patient pays $1,000 out-of-pocket in their deductible for a generic drug that cost $60 to buy. PBM captures $915 (1,525% markup over NADAC!).";
+        } else {
+          patPay = 40; empUpfront = 960; pbmPharmFlow = 45; // PBM pays Pharmacy $45
+          pbmPharmLabel = "Rx reimb.: $45";
+          pbmPharmDetail = "PBM collects $960 from Employer, pays Pharmacy just $45 (with Patient's $40 copay, Pharmacy gets $85 total -> +$25 profit), and pockets $915 pure spread!";
+          phaseNote = "The classic Johnson & Johnson / Wells Fargo ERISA lawsuit pattern: Employer pays $960 for a $60 generic (available for ~$75 cash on Cost Plus Drugs), while the PBM quietly pockets a $915 spread.";
+        }
+
+        const edges = [
+          { id: "e_pharm_whol", from: "pharmacy", to: "wholesaler", amount: 60, step: 2, type: "supply", label: "Buys generic: $60", detail: "Pharmacy buys the off-patent generic drug at real market cost (NADAC ~$60)." },
+          { id: "e_whol_pharma", from: "wholesaler", to: "pharma", amount: 55, step: 2, type: "supply", label: "Generic maker: $55", detail: "Wholesaler keeps $5 and generic manufacturer receives just $55 for producing the medicine." },
+          { id: "e_pat_pharm", from: "patient", to: "pharmacy", amount: patPay, step: 2, type: "pos", label: `Counter OOP: $${patPay}`, detail: `Patient pays $${patPay} based on the PBM's $1,000 MAC billed price.` },
+          ...(empUpfront > 0 ? [{ id: "e_emp_pbm", from: "employer", to: "pbm", amount: empUpfront, step: 2, type: "pos", label: `Billed to Plan: $${empUpfront}`, detail: `PBM bills Employer Plan $${empUpfront} under an opaque 'AWP minus X%' generic contract definition.` }] : []),
+          pbmPharmFlow >= 0
+            ? { id: "e_pbm_pharm", from: "pbm", to: "pharmacy", amount: pbmPharmFlow, step: 3, type: "pos", label: pbmPharmLabel, detail: pbmPharmDetail }
+            : { id: "e_pharm_pbm", from: "pharmacy", to: "pbm", amount: Math.abs(pbmPharmFlow), step: 3, type: "rebate", label: pbmPharmLabel, detail: pbmPharmDetail }
+        ];
+
+        const pharmOut = 60 + (pbmPharmFlow < 0 ? Math.abs(pbmPharmFlow) : 0);
+        const pharmIn  = patPay + (pbmPharmFlow > 0 ? pbmPharmFlow : 0);
+        const pbmOut   = pbmPharmFlow > 0 ? pbmPharmFlow : 0;
+        const pbmIn    = empUpfront + (pbmPharmFlow < 0 ? Math.abs(pbmPharmFlow) : 0);
+
+        const ledger = [
+          { id: "patient",    out: patPay,     inc: 0,        net: -patPay,     note: `Pays $${patPay} on PBM's $1,000 price for a $60 generic` },
+          { id: "employer",   out: empUpfront, inc: 0,        net: -empUpfront, note: empUpfront === 0 ? "Patient bore full $1,000 deductible" : `Overpays by $${empUpfront}—$0 rebates on generics!` },
+          { id: "pbm",        out: pbmOut,     inc: pbmIn,    net: 915,         note: "91.5% pure spread / owned-specialty-pharmacy markup!" },
+          { id: "pharmacy",   out: pharmOut,   inc: pharmIn,  net: 25,          note: "Buys for $60, allowed $85 net -> +$25 dispensing profit" },
+          { id: "wholesaler", out: 55,         inc: 60,       net: 5,           note: "Distribution & logistics ($5)" },
+          { id: "pharma",     out: 0,          inc: 55,       net: 55,          note: "Generic manufacturer receives just 5.5% of billed price" }
+        ];
+
+        const funnelSteps = [
+          {
+            step: 1,
+            title: "1. PBM-Inflated Billed Price (MAC / Specialty List)",
+            barWidth: 1000,
+            barLabel: "$1,000 Billed to Plan + Patient (for a $60 Generic!)",
+            barColor: "var(--c-pbm)",
+            badge: "FTC 2025 Pattern",
+            narration: "By reclassifying an off-patent generic (like imatinib/Gleevec or teriflunomide) as a 'specialty drug' under an AWP-discount contract, the Big 3 PBM bills $1,000 for a bottle that costs $60 wholesale.",
+            peels: []
+          },
+          {
+            step: 2,
+            title: "2. Point-of-Sale Collection (Zero Rebates)",
+            barWidth: 1000,
+            barLabel: `$1,000 Collected Upfront (Employer $${empUpfront} + Patient $${patPay})`,
+            barColor: "var(--c-employer)",
+            badge: "Day 1 Billing",
+            narration: `Employer pays $${empUpfront} and Patient pays $${patPay} at the counter. Unlike brand drugs, generics have $0 manufacturer rebates—100% of this $1,000 stays gone forever.`,
+            peels: []
+          },
+          {
+            step: 3,
+            title: "3. The Giant Spread Extraction (-$915 to PBM)",
+            barWidth: 85,
+            barLabel: "$85 Actually Reaches the Dispensing Pharmacy",
+            barColor: "var(--c-pharmacy)",
+            badge: "91.5% Skimmed!",
+            narration: "Out of the $1,000 billed, only $85 actually goes to pay for the drug + dispensing! The PBM pockets $915 via spread pricing (or via its vertically owned specialty pharmacy: CVS Specialty / Accredo / Optum Specialty).",
+            peels: [
+              { label: "PBM Spread / Owned Specialty Markup", amount: 915, color: "var(--c-pbm)", side: "right", note: "1,525% markup over $60 NADAC!" }
+            ]
+          },
+          {
+            step: 4,
+            title: "4. Actual Drug Supply Chain ($85 Total)",
+            barWidth: 60,
+            barLabel: "$60 Real Drug Acquisition Cost (NADAC)",
+            barColor: "var(--c-pharma)",
+            badge: "Real Cost: $60",
+            narration: "The dispensing pharmacy nets $25 on top of its $60 acquisition cost. Wholesaler takes $5, and the generic manufacturer that actually invented/made the pill gets just $55.",
+            peels: [
+              { label: "Pharmacy Dispensing Margin", amount: 25, color: "var(--c-pharmacy)", side: "left", note: "$85 allowed - $60 NADAC" },
+              { label: "Wholesaler Margin", amount: 5, color: "var(--c-wholesaler)", side: "left", note: "Logistics" }
+            ]
+          },
+          {
+            step: 5,
+            title: "5. Final Settlement: Where Did the $1,000 Go?",
+            barWidth: 1000,
+            barLabel: "Final Net Allocation ($1,000 Paid = $1,000 Kept)",
+            barColor: "var(--c-pbm)",
+            badge: "Zero-Sum Settled",
+            narration: "This is why FTC reports found $7.3B in excess specialty-generic revenue and why J&J and Wells Fargo got hit with ERISA fiduciary lawsuits: 91.5% of the employer/patient dollar went straight to the middleman.",
+            finalSegments: [
+              { id: "pbm",        label: "PBM Spread", amount: 915, color: "var(--c-pbm)" },
+              { id: "pharma",     label: "Pharma",     amount: 55,  color: "var(--c-pharma)" },
+              { id: "pharmacy",   label: "Pharmacy",   amount: 25,  color: "var(--c-pharmacy)" },
+              { id: "wholesaler", label: "Whol.",      amount: 5,   color: "var(--c-wholesaler)" }
+            ],
+            paidSegments: empUpfront > 0
+              ? [
+                  { id: "employer", label: "Employer Net", amount: empUpfront, color: "var(--c-employer)" },
+                  { id: "patient",  label: "Patient OOP",  amount: patPay,     color: "var(--c-patient)" }
+                ]
+              : [
+                  { id: "patient",  label: "Patient Paid 100%", amount: 1000, color: "var(--c-patient)" }
+                ]
+          }
+        ];
+
+        return {
+          id: scenarioId,
+          name: "Specialty Generic — Spread Pricing",
+          tag: "FTC $7.3B Pattern",
+          sticker: 1000,
+          netTotal: 1000,
+          pharmaNet: 55,
+          pbmNet: 915,
+          pharmacyNet: 25,
+          wholesalerNet: 5,
+          patNet: -patPay,
+          empNet: -empUpfront,
+          rebateTotal: 0,
+          rebateToEmp: 0,
+          insightType: "danger",
+          insightTitle: "The Spread Pricing Jackpot: $915 (91.5%) Kept by PBM on a $60 Generic",
+          insightBody: phaseNote,
+          edges,
+          ledger,
+          funnelSteps
+        };
+      }
+
+      // Scenario 3: Same $1,000 Brand Drug — Transparent Pass-Through PBM (e.g., Capital Rx / Rightway / Post-CAA 2026)
+      // Same $980 Pharmacy buy ($960 Pharma + $20 Wholesaler), same $470 Pharma concession -> Pharma STILL nets $490!
+      // 100% of all $470 passed through (zero GPO skim!), $0 spread, flat $10 PBM admin fee, Pharmacy gets $995 (+$15).
+      // Total true net cost = $535 (saves $90 vs Legacy's $625!) AND POS rebates lower patient cost-share!
+      let patPay, empUpfront, pbmToPharm, empNet, phaseNote;
+      if (phaseId === "coinsurance") {
+        patPay = 107; empUpfront = 898; pbmToPharm = 888; empNet = -428;
+        phaseNote = "POINT-OF-SALE TRANSPARENCY: Patient pays 20% of the TRUE $535 net price ($107 instead of $200 — saving 47%!). PBM earns a flat $10 admin fee (-90% vs Legacy's $100), and Pharma nets the exact same $490.";
+      } else if (phaseId === "deductible") {
+        patPay = 535; empUpfront = 470; pbmToPharm = 460; empNet = 0;
+        phaseNote = "DEDUCTIBLE FAIRNESS: Instead of paying $995 while the employer pockets a $370 rebate windfall, the patient pays the true $535 net price (saving $460!). The Employer bridges $470 at POS and gets the full $470 Pharma rebate back ($0 net).";
+      } else {
+        patPay = 40; empUpfront = 965; pbmToPharm = 955; empNet = -495;
+        phaseNote = "PURE EMPLOYER SAVINGS: With a $40 copay, the Employer keeps 100% of the $90 eliminated GPO/spread skim—dropping net Employer spend from $585 (Legacy) down to $495 (-15.4%) on the exact same drug!";
+      }
+
+      const edges = [
+        { id: "e_pharm_whol", from: "pharmacy", to: "wholesaler", amount: 980, step: 2, type: "supply", label: "Buys bottle: $980", detail: "Exact same supply chain: Pharmacy buys $1,000 WAC drug for $980." },
+        { id: "e_whol_pharma", from: "wholesaler", to: "pharma", amount: 960, step: 2, type: "supply", label: "Gross invoice: $960", detail: "Wholesaler keeps $20; Pharma receives $960 gross invoice." },
+        { id: "e_pat_pharm", from: "patient", to: "pharmacy", amount: patPay, step: 2, type: "pos", label: `Net-based OOP: $${patPay}`, detail: `With point-of-sale rebate pass-through, Patient pays $${patPay} based on the $535 net price—not the fictional $1,000 sticker!` },
+        { id: "e_emp_pbm", from: "employer", to: "pbm", amount: empUpfront, step: 2, type: "pos", label: `Claim + $10 fee: $${empUpfront}`, detail: `Employer funds $${empUpfront} upfront (covering pharmacy reimbursement + $10 transparent flat fee, bridged until the full $470 rebate arrives).` },
+        { id: "e_pbm_pharm", from: "pbm", to: "pharmacy", amount: pbmToPharm, step: 2, type: "pos", label: `Cost-plus reimb.: $${pbmToPharm}`, detail: `Transparent PBM pays Pharmacy $${pbmToPharm} (with Patient's $${patPay}, Pharmacy gets $995 exact pass-through -> +$15 profit, $0 spread).` },
+        { id: "e_pharma_pbm", from: "pharma", to: "pbm", amount: 470, step: 3, type: "rebate", label: "Full concessions: $470", detail: "Pharma pays the exact same $470 total concession—no offshore GPO carve-out or fee rebranding." },
+        { id: "e_pbm_emp", from: "pbm", to: "employer", amount: 470, step: 4, type: "rebate", label: "True 100% pass-through: $470", detail: "Transparent PBM passes through EVERY penny ($470 of $470 = 100%) to the Employer Plan, keeping only its disclosed $10 flat admin fee." }
+      ];
+
+      const ledger = [
+        { id: "patient",    out: patPay,           inc: 0,                net: -patPay, note: phaseId === "copay" ? "Flat $40 copay" : `Pays on TRUE $535 net price (saves $${phaseId === "deductible" ? 460 : 93} vs Legacy!)` },
+        { id: "employer",   out: empUpfront,       inc: 470,              net: empNet,  note: `Receives TRUE 100% ($470) pass-through -> $${Math.abs(empNet)} net` },
+        { id: "pbm",        out: pbmToPharm + 470, inc: empUpfront + 470, net: 10,      note: "Flat $10 admin fee ($0 spread, $0 GPO skim — down 90%!)" },
+        { id: "pharmacy",   out: 980,              inc: patPay + pbmToPharm, net: 15,   note: "Predictable cost-plus dispensing margin (+$15)" },
+        { id: "wholesaler", out: 960,              inc: 980,              net: 20,      note: "~2% physical distribution & logistics margin" },
+        { id: "pharma",     out: 470,              inc: 960,              net: 490,     note: "Nets the EXACT same $490—zero pharma revenue lost!" }
+      ];
+
+      const funnelSteps = [
+        {
+          step: 1,
+          title: "1. Same $1,000 Sticker Price (WAC)",
+          barWidth: 1000,
+          barLabel: "$1,000 List / Sticker Price (Unchanged)",
+          barColor: "var(--c-pharma)",
+          badge: "Same Drug",
+          narration: "Even before Pharma lowers list prices, switching to a transparent pass-through PBM (like Capital Rx / Rightway, or under CAA 2026 rules) eliminates hidden middleman extraction immediately.",
+          peels: []
+        },
+        {
+          step: 2,
+          title: "2. Cost-Plus Pharmacy + POS Discount",
+          barWidth: 1005,
+          barLabel: `$1,005 Gross ($995 Pharmacy Pass-Through + $10 Flat PBM Fee)`,
+          barColor: "var(--c-employer)",
+          badge: "Day 1: $0 Spread",
+          narration: `Pharmacy gets exact cost-plus $995 (+$15 profit). Patient pays $${patPay} (calculated on the $535 net price, not $1,000!), and PBM charges one disclosed $10 flat fee instead of hidden spread.`,
+          peels: [
+            { label: "Wholesaler Margin", amount: 20, color: "var(--c-wholesaler)", side: "left", note: "Physical logistics" },
+            { label: "Pharmacy Cost-Plus", amount: 15, color: "var(--c-pharmacy)", side: "left", note: "Zero clawbacks" },
+            { label: "Flat PBM Admin Fee", amount: 10, color: "var(--c-savings)", side: "right", note: "Disclosed flat fee only!" }
+          ]
+        },
+        {
+          step: 3,
+          title: "3. Full Manufacturer Concession ($470)",
+          barWidth: 960,
+          barLabel: "$960 Pharma Gross -> -$470 Collected (ZERO Offshore GPO Skim)",
+          barColor: "var(--c-savings)",
+          badge: "No GPO Rebranding",
+          narration: "Pharma still pays $470 total—but instead of routing $90 into a Swiss/Irish GPO labeled 'admin/data fees,' 100% of the $470 stays in the plan's rebate ledger.",
+          peels: [
+            { label: "100% Pass-Through Pool", amount: 470, color: "var(--c-savings)", side: "left", note: "$90 MORE returned than Legacy!" },
+            { label: "Hidden GPO Fees", amount: 0, color: "var(--c-pbm)", side: "right", note: "Eliminated ($0 vs $90)!" }
+          ]
+        },
+        {
+          step: 4,
+          title: "4. True 100% Pass-Through Settlement",
+          barWidth: 535,
+          barLabel: `$535 True Net System Spend (Saves $90 / -14.4% vs. Legacy!)`,
+          barColor: "var(--c-savings)",
+          badge: "-$90 Saved!",
+          narration: `All $470 flows straight back to the plan (and reduces the patient's POS burden). Total system spend drops from $625 -> $535, cutting the PBM's take by 90% ($100 -> $10).`,
+          peels: [
+            { label: "Savings Captured vs. Legacy", amount: 90, color: "var(--c-savings)", side: "right", note: "Eliminated GPO skim" }
+          ]
+        },
+        {
+          step: 5,
+          title: "5. Final Settlement: Where Did the $535 Go?",
+          barWidth: 535,
+          barLabel: "Final Net Allocation ($535 Paid = $535 Kept)",
+          barColor: "var(--c-pharma)",
+          badge: "Zero-Sum Settled",
+          narration: "91.6% of every net dollar ($490 of $535) now goes to the company that invented the drug, while the PBM takes just 1.9% ($10 flat fee) instead of 16.0% ($100).",
+          finalSegments: [
+            { id: "pharma",     label: "Pharma",     amount: 490, color: "var(--c-pharma)" },
+            { id: "wholesaler", label: "Whol.",      amount: 20,  color: "var(--c-wholesaler)" },
+            { id: "pharmacy",   label: "Pharm.",     amount: 15,  color: "var(--c-pharmacy)" },
+            { id: "pbm",        label: "PBM",        amount: 10,  color: "var(--c-savings)" }
+          ],
+          paidSegments: empNet === 0
+            ? [
+                { id: "patient",  label: "Patient Net Deductible", amount: 535, color: "var(--c-patient)" }
+              ]
+            : [
+                { id: "employer", label: "Employer Net", amount: Math.abs(empNet), color: "var(--c-employer)" },
+                { id: "patient",  label: "Patient OOP",  amount: patPay,           color: "var(--c-patient)" }
+              ]
+        }
+      ];
+
+      return {
+        id: scenarioId,
+        name: "Brand Drug — Transparent PBM",
+        tag: "Flat Fee + 100% Pass-Through",
+        sticker: 1000,
+        netTotal: 535,
+        pharmaNet: 490,
+        pbmNet: 10,
+        pharmacyNet: 15,
+        wholesalerNet: 20,
+        patNet: -patPay,
+        empNet,
+        rebateTotal: 470,
+        rebateToEmp: 470,
+        insightType: "success",
+        insightTitle: "Same $490 to Pharma, $90 Lower System Spend (-14.4%) & 90% Lower PBM Take",
+        insightBody: phaseNote,
+        edges,
+        ledger,
+        funnelSteps
+      };
+    }
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      scenario: "legacy_brand",
+      phase: "coinsurance",
+      activeStep: 0, // 0 = All Steps, 1..5 = specific step
+      selectedActor: null,
+      playing: false,
+      playTimer: null
+    };
+
+    const SCENARIO_LIST = [
+      { id: "legacy_brand",   title: "1. Brand Drug (Legacy Big 3 PBM)", sub: "$1,000 sticker • $470 rebate • $100 PBM/GPO skim", badge: "Default" },
+      { id: "spread_generic", title: "2. Specialty Generic (Spread Pricing)", sub: "$1,000 billed for a $60 generic • $915 PBM spread", badge: "FTC Pattern" },
+      { id: "transparent",    title: "3. Brand Drug (Transparent PBM)", sub: "$1,000 sticker • $10 flat fee • 100% pass-through", badge: "CAA 2026 Model" }
+    ];
+
+    // =========================================================================
+    // TOOLTIP HELPERS
+    // =========================================================================
+    const tooltip = document.getElementById("tooltip");
+    function showTip(evt, html) {
+      tooltip.innerHTML = html;
+      tooltip.style.opacity = "1";
+      moveTip(evt);
+    }
+    function moveTip(evt) {
+      const pad = 14;
+      const w = tooltip.offsetWidth || 260;
+      const h = tooltip.offsetHeight || 80;
+      let x = evt.clientX + pad;
+      let y = evt.clientY + pad;
+      if (x + w > window.innerWidth - 10) x = evt.clientX - w - pad;
+      if (y + h > window.innerHeight - 10) y = evt.clientY - h - pad;
+      tooltip.style.left = Math.max(8, x) + "px";
+      tooltip.style.top = Math.max(8, y) + "px";
+    }
+    function hideTip() {
+      tooltip.style.opacity = "0";
+    }
+
+    function fmtMoney(n, signed = false) {
+      const abs = Math.abs(n).toLocaleString("en-US");
+      if (!signed) return "$" + abs;
+      if (n > 0) return "+$" + abs;
+      if (n < 0) return "-$" + abs;
+      return "$0";
+    }
+
+    // =========================================================================
+    // RENDER FUNCTIONS
+    // =========================================================================
+    function renderControls() {
+      // Scenario cards
+      const tabsEl = document.getElementById("scenario-tabs");
+      tabsEl.innerHTML = SCENARIO_LIST.map(s => {
+        const active = state.scenario === s.id;
+        return `
+          <button data-scenario="${s.id}" class="scenario-btn text-left p-3 rounded-xl border transition-all cursor-pointer ${
+            active
+              ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] shadow-sm"
+              : "bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--secondary)]"
+          }">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs sm:text-sm font-bold">${s.title}</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                active ? "bg-white/20 text-white" : "bg-[var(--secondary)] text-[var(--muted-foreground)]"
+              }">${s.badge}</span>
+            </div>
+            <div class="text-[11px] mt-1 ${active ? "opacity-90" : "text-[var(--muted-foreground)]"}">${s.sub}</div>
+          </button>
+        `;
+      }).join("");
+
+      tabsEl.querySelectorAll(".scenario-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          stopPlay();
+          state.scenario = btn.dataset.scenario;
+          state.activeStep = 0;
+          state.selectedActor = null;
+          renderAll();
+        });
+      });
+
+      // Phase buttons
+      document.querySelectorAll(".phase-btn").forEach(btn => {
+        const active = state.phase === btn.dataset.phase;
+        btn.className = `phase-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+          active
+            ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+            : "text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]"
+        }`;
+      });
+
+      // Step pills
+      const pillsEl = document.getElementById("step-pills");
+      const labels = ["All", "1", "2", "3", "4", "5"];
+      pillsEl.innerHTML = labels.map((lbl, idx) => {
+        const active = state.activeStep === idx;
+        return `
+          <button data-step="${idx}" class="step-pill px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+            active
+              ? "bg-[var(--card)] text-[var(--foreground)] shadow-sm border border-[var(--border)]"
+              : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+          }">${idx === 0 ? "All Steps" : "Step " + lbl}</button>
+        `;
+      }).join("");
+
+      pillsEl.querySelectorAll(".step-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          stopPlay();
+          state.activeStep = Number(btn.dataset.step);
+          renderAll();
+        });
+      });
+    }
+
+    function renderKPIs(m) {
+      const middleman = m.pbmNet + m.pharmacyNet + m.wholesalerNet;
+      const empLabel = m.empNet > 0
+        ? `Employer +$${m.empNet} profit | Patient $${Math.abs(m.patNet)}`
+        : `Employer $${Math.abs(m.empNet)} + Patient $${Math.abs(m.patNet)}`;
+      const cards = [
+        {
+          label: "Sticker / Billed Price",
+          val: fmtMoney(m.sticker),
+          sub: m.id === "spread_generic" ? "PBM-inflated generic billed price" : "Pharma WAC anchor price",
+          accent: "var(--foreground)"
+        },
+        {
+          label: "True Net Spend (Paid)",
+          val: fmtMoney(m.netTotal),
+          sub: empLabel,
+          accent: "var(--c-employer)"
+        },
+        {
+          label: "Pharma Net Revenue",
+          val: fmtMoney(m.pharmaNet),
+          sub: `${((m.pharmaNet / m.sticker) * 100).toFixed(1)}% of sticker • ${((m.pharmaNet / m.netTotal) * 100).toFixed(1)}% of net spend`,
+          accent: "var(--c-pharma)"
+        },
+        {
+          label: "PBM + Middlemen Keep",
+          val: fmtMoney(middleman),
+          sub: `PBM+GPO: $${m.pbmNet} | Whol: $${m.wholesalerNet} | Pharm: $${m.pharmacyNet}`,
+          accent: m.pbmNet >= 100 ? "var(--c-pbm)" : "var(--c-savings)"
+        }
+      ];
+
+      document.getElementById("kpi-strip").innerHTML = cards.map(c => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">${c.label}</div>
+          <div class="text-xl sm:text-2xl font-extrabold tabular-nums" style="color:${c.accent}">${c.val}</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] leading-snug">${c.sub}</div>
+        </div>
+      `).join("");
+
+      // Insight banner
+      const banner = document.getElementById("insight-banner");
+      const styles = {
+        danger:  { bg: "rgba(220,38,38,0.08)", border: "rgba(220,38,38,0.35)", icon: "&#9888;", color: "var(--c-pbm)" },
+        warning: { bg: "rgba(217,119,6,0.09)", border: "rgba(217,119,6,0.35)", icon: "&#9432;", color: "#d97706" },
+        success: { bg: "rgba(22,163,74,0.09)", border: "rgba(22,163,74,0.35)", icon: "&#10003;", color: "var(--c-savings)" }
+      }[m.insightType];
+
+      banner.style.background = styles.bg;
+      banner.style.borderColor = styles.border;
+      banner.innerHTML = `
+        <span class="text-lg font-bold leading-none mt-0.5 shrink-0" style="color:${styles.color}">${styles.icon}</span>
+        <div class="space-y-0.5">
+          <div class="font-bold text-xs sm:text-sm" style="color:${styles.color}">${m.insightTitle}</div>
+          <div class="text-xs sm:text-sm text-[var(--foreground)]">${m.insightBody}</div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MAIN VISUAL: PROPORTIONAL STEP-BY-STEP FUNNEL SVG
+    // =========================================================================
+    function renderFunnel(m) {
+      // Narration box
+      const narrEl = document.getElementById("step-narration");
+      if (state.activeStep === 0) {
+        narrEl.innerHTML = `<strong class="text-[var(--foreground)]">Full Funnel View:</strong> Follow the bar width top-to-bottom from <strong>$${m.sticker}</strong> sticker down to <strong>$${m.netTotal}</strong> true net spend. Click any step bar or hit <strong>Play Step-by-Step</strong> to trace the exact dollar leakage.`;
+      } else {
+        const s = m.funnelSteps[state.activeStep - 1];
+        narrEl.innerHTML = `<strong style="color:var(--primary)">${s.title}:</strong> ${s.narration}`;
+      }
+
+      const W = 960;
+      const centerX = 480;
+      const maxBarW = 480; // corresponds to $1,005 max
+      const scale = maxBarW / 1005;
+      const rowH = 108;
+      const topPad = 24;
+      const H = topPad + m.funnelSteps.length * rowH + 54;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto select-none" role="img" aria-label="Drug money flow funnel">`;
+      svg += `<defs>
+        <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" opacity="0.6" />
+        </marker>
+      </defs>`;
+
+      // Draw funnel trapezoid connectors between consecutive steps
+      for (let i = 0; i < m.funnelSteps.length - 1; i++) {
+        const cur = m.funnelSteps[i];
+        const nxt = m.funnelSteps[i + 1];
+        const y1 = topPad + i * rowH + 54;
+        const y2 = topPad + (i + 1) * rowH + 14;
+        const w1 = Math.max(120, cur.barWidth * scale);
+        const w2 = Math.max(120, nxt.barWidth * scale);
+        const dimmed = state.activeStep !== 0 && state.activeStep !== i + 1 && state.activeStep !== i + 2;
+        svg += `<polygon points="${centerX - w1/2},${y1} ${centerX + w1/2},${y1} ${centerX + w2/2},${y2} ${centerX - w2/2},${y2}"
+          fill="var(--border)" opacity="${dimmed ? 0.14 : 0.42}" />`;
+      }
+
+      // Draw each stage
+      m.funnelSteps.forEach((st, idx) => {
+        const y = topPad + idx * rowH;
+        const barW = Math.max(150, st.barWidth * scale);
+        const bx = centerX - barW / 2;
+        const isDim = state.activeStep !== 0 && state.activeStep !== st.step;
+        const isFinal = !!st.finalSegments;
+
+        svg += `<g class="funnel-stage ${isDim ? "funnel-dim" : ""} cursor-pointer" data-step="${st.step}">`;
+
+        // Step Title & Badge above bar
+        svg += `<text x="${centerX}" y="${y + 8}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--foreground)">${st.title}  <tspan font-size="11" font-weight="600" fill="var(--muted-foreground)">(${st.badge})</tspan></text>`;
+
+        if (!isFinal) {
+          // Single proportional bar
+          svg += `<rect x="${bx}" y="${y + 16}" width="${barW}" height="38" rx="9" fill="${st.barColor}" opacity="0.92" />`;
+          // Label inside or neatly centered (if narrow, white text on colored bar or pill below)
+          const labelInside = barW >= 240;
+          if (labelInside) {
+            svg += `<text x="${centerX}" y="${y + 39}" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">${st.barLabel}</text>`;
+          } else {
+            svg += `<text x="${centerX}" y="${y + 39}" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">$${st.barWidth}</text>`;
+            svg += `<text x="${centerX}" y="${y + 68}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--muted-foreground)">${st.barLabel}</text>`;
+          }
+
+          // Side peel callouts (left & right!)
+          const leftPeels = (st.peels || []).filter(p => p.side === "left");
+          const rightPeels = (st.peels || []).filter(p => p.side === "right");
+
+          leftPeels.forEach((p, pIdx) => {
+            const py = y + 14 + pIdx * 34;
+            const cardX = 16;
+            const cardW = 200;
+            svg += `<line x1="${bx - 4}" y1="${y + 35}" x2="${cardX + cardW + 4}" y2="${py + 15}" stroke="${p.color}" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.85" />`;
+            svg += `<rect x="${cardX}" y="${py}" width="${cardW}" height="30" rx="7" fill="var(--secondary)" stroke="${p.color}" stroke-width="1.3" />`;
+            svg += `<text x="${cardX + 9}" y="${py + 13}" font-size="11" font-weight="700" fill="${p.color}">${p.label}: $${p.amount}</text>`;
+            svg += `<text x="${cardX + 9}" y="${py + 25}" font-size="10" fill="var(--muted-foreground)">${p.note}</text>`;
+          });
+
+          rightPeels.forEach((p, pIdx) => {
+            const py = y + 14 + pIdx * 34;
+            const cardX = W - 216;
+            const cardW = 200;
+            svg += `<line x1="${bx + barW + 4}" y1="${y + 35}" x2="${cardX - 4}" y2="${py + 15}" stroke="${p.color}" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.85" />`;
+            svg += `<rect x="${cardX}" y="${py}" width="${cardW}" height="30" rx="7" fill="var(--secondary)" stroke="${p.color}" stroke-width="1.3" />`;
+            svg += `<text x="${cardX + 9}" y="${py + 13}" font-size="11" font-weight="700" fill="${p.color}">${p.label}: $${p.amount}</text>`;
+            svg += `<text x="${cardX + 9}" y="${py + 25}" font-size="10" fill="var(--muted-foreground)">${p.note}</text>`;
+          });
+        } else {
+          // FINAL STEP 5: Dual Proportional Stacked Bars ("WHO PAID" vs "WHO KEPT IT")
+          const fullW = 680;
+          const startX = (W - fullW) / 2;
+          const total = st.finalSegments.reduce((a, b) => a + b.amount, 0);
+
+          // Top bar: WHO PAID
+          svg += `<text x="${startX}" y="${y + 27}" font-size="11" font-weight="700" fill="var(--muted-foreground)">WHO PAID ($${total} NET):</text>`;
+          let px = startX;
+          st.paidSegments.forEach(seg => {
+            const sw = (seg.amount / total) * fullW;
+            svg += `<rect x="${px}" y="${y + 32}" width="${Math.max(2, sw - 2)}" height="30" rx="5" fill="${seg.color}" opacity="0.92" />`;
+            if (sw >= 95) {
+              svg += `<text x="${px + sw / 2}" y="${y + 51}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">${seg.label}: $${seg.amount}</text>`;
+            }
+            px += sw;
+          });
+          if (st.paidSegments[0].sub) {
+            svg += `<text x="${centerX}" y="${y + 74}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--c-pbm)">${st.paidSegments[0].sub}</text>`;
+          }
+
+          // Bottom bar: WHO KEPT IT
+          const yKept = y + 84;
+          svg += `<text x="${startX}" y="${yKept - 5}" font-size="11" font-weight="700" fill="var(--muted-foreground)">WHO KEPT IT ($${total} NET):</text>`;
+          let kx = startX;
+          st.finalSegments.forEach(seg => {
+            const sw = (seg.amount / total) * fullW;
+            svg += `<rect x="${kx}" y="${yKept}" width="${Math.max(3, sw - 2)}" height="34" rx="5" fill="${seg.color}" opacity="0.94" />`;
+            if (sw >= 78) {
+              svg += `<text x="${kx + sw / 2}" y="${yKept + 21}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">${seg.label} $${seg.amount}</text>`;
+            }
+            kx += sw;
+          });
+
+          // Clean legend chips below for tiny segments
+          let lx = startX;
+          const ly = yKept + 49;
+          st.finalSegments.forEach(seg => {
+            const pct = ((seg.amount / total) * 100).toFixed(1);
+            svg += `<circle cx="${lx + 5}" cy="${ly - 4}" r="4.5" fill="${seg.color}" />`;
+            svg += `<text x="${lx + 14}" y="${ly}" font-size="11" font-weight="600" fill="var(--foreground)">${seg.label}: <tspan font-weight="700">$${seg.amount}</tspan> <tspan fill="var(--muted-foreground)">(${pct}%)</tspan></text>`;
+            lx += 170;
+          });
+        }
+
+        svg += `</g>`;
+      });
+
+      svg += `</svg>`;
+      const wrap = document.getElementById("funnel-svg-wrap");
+      wrap.innerHTML = svg;
+
+      // Click stage to focus
+      wrap.querySelectorAll(".funnel-stage").forEach(el => {
+        el.addEventListener("click", () => {
+          stopPlay();
+          const stNum = Number(el.dataset.step);
+          state.activeStep = state.activeStep === stNum ? 0 : stNum;
+          renderAll();
+        });
+        el.addEventListener("mouseenter", e => {
+          const st = m.funnelSteps[Number(el.dataset.step) - 1];
+          showTip(e, `<div class="font-bold mb-1">${st.title}</div><div class="text-[var(--muted-foreground)]">${st.narration}</div>`);
+        });
+        el.addEventListener("mousemove", moveTip);
+        el.addEventListener("mouseleave", hideTip);
+      });
+    }
+
+    // =========================================================================
+    // ACTOR-TO-ACTOR CASH LOOP SVG
+    // =========================================================================
+    function renderNetwork(m) {
+      const W = 640, H = 410;
+      const pos = {
+        patient:    { x: 105, y: 78,  w: 148, h: 64 },
+        employer:   { x: 320, y: 78,  w: 158, h: 64 },
+        pbm:        { x: 530, y: 205, w: 162, h: 68 },
+        pharmacy:   { x: 105, y: 245, w: 152, h: 66 },
+        wholesaler: { x: 180, y: 365, w: 146, h: 56 },
+        pharma:     { x: 460, y: 365, w: 158, h: 60 }
+      };
+
+      const ledgerMap = Object.fromEntries(m.ledger.map(r => [r.id, r]));
+      const sel = state.selectedActor;
+
+      document.getElementById("reset-actor-btn").classList.toggle("hidden", !sel);
+
+      // Custom clean bezier paths so labels NEVER collide
+      const edgeRoutes = {
+        e_pat_pharm:   { path: `M 105 110 L 105 212`, lx: 46,  ly: 164 },
+        e_emp_pbm:     { path: `M 399 88 Q 510 92 528 171`, lx: 500, ly: 108 },
+        e_pbm_emp:     { path: `M 476 171 Q 445 128 386 110`, lx: 408, ly: 152 },
+        e_pbm_pharm:   { path: `M 449 214 Q 315 204 181 236`, lx: 318, ly: 202 },
+        e_pharm_pbm:   { path: `M 181 258 Q 315 278 449 230`, lx: 318, ly: 274 },
+        e_pharm_whol:  { path: `M 128 278 L 160 337`, lx: 92,  ly: 314 },
+        e_whol_pharma: { path: `M 253 365 L 381 365`, lx: 317, ly: 355 },
+        e_pharma_pbm:  { path: `M 498 335 Q 542 292 536 239`, lx: 560, ly: 298 }
+      };
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto select-none">`;
+      svg += `<defs>
+        <marker id="arr-pos" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--c-employer)" />
+        </marker>
+        <marker id="arr-rebate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--c-pbm)" />
+        </marker>
+        <marker id="arr-supply" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--c-wholesaler)" />
+        </marker>
+      </defs>`;
+
+      // Edges
+      m.edges.forEach(e => {
+        const r = edgeRoutes[e.id];
+        if (!r) return;
+        const activeByActor = !sel || e.from === sel || e.to === sel;
+        const activeByStep  = state.activeStep === 0 || state.activeStep === e.step || state.activeStep === 5;
+        const active = activeByActor && activeByStep;
+        const color = e.type === "rebate" ? "var(--c-pbm)" : e.type === "supply" ? "var(--c-wholesaler)" : "var(--c-employer)";
+        const marker = e.type === "rebate" ? "url(#arr-rebate)" : e.type === "supply" ? "url(#arr-supply)" : "url(#arr-pos)";
+        const dashClass = e.type === "rebate" && active ? "animated-dash" : "";
+
+        svg += `<g class="flow-edge" data-edge="${e.id}" opacity="${active ? 1 : 0.14}">`;
+        svg += `<path d="${r.path}" fill="none" stroke="${color}" stroke-width="${active ? 2.4 : 1.5}" marker-end="${marker}" class="${dashClass}" />`;
+        // Pill label
+        const lblW = Math.max(84, e.label.length * 6.3 + 14);
+        svg += `<rect x="${r.lx - lblW/2}" y="${r.ly - 10}" width="${lblW}" height="19" rx="5" fill="var(--card)" stroke="${color}" stroke-width="1" />`;
+        svg += `<text x="${r.lx}" y="${r.ly + 3}" text-anchor="middle" font-size="10.2" font-weight="700" fill="${color}">${e.label}</text>`;
+        svg += `</g>`;
+      });
+
+      // Actor Nodes
+      Object.entries(pos).forEach(([id, p]) => {
+        const meta = ACTOR_META[id];
+        const row = ledgerMap[id];
+        const isSel = sel === id;
+        const connected = !sel || isSel || m.edges.some(e => (e.from === sel && e.to === id) || (e.to === sel && e.from === id));
+        const netColor = row.net > 0 ? (id === "pbm" && m.pbmNet >= 100 ? "var(--c-pbm)" : "var(--c-savings)") : (row.net < 0 ? "var(--c-employer)" : "var(--muted-foreground)");
+
+        svg += `<g class="actor-node" data-actor="${id}" opacity="${connected ? 1 : 0.25}">`;
+        svg += `<rect x="${p.x - p.w/2}" y="${p.y - p.h/2}" width="${p.w}" height="${p.h}" rx="12" fill="var(--card)" stroke="var(${meta.colorVar})" stroke-width="${isSel ? 3 : 2}" />`;
+        svg += `<rect x="${p.x - p.w/2}" y="${p.y - p.h/2}" width="${p.w}" height="6" rx="3" fill="var(${meta.colorVar})" />`;
+        svg += `<text x="${p.x}" y="${p.y - 4}" text-anchor="middle" font-size="12" font-weight="800" fill="var(--foreground)">${meta.name}</text>`;
+        svg += `<text x="${p.x}" y="${p.y + 15}" text-anchor="middle" font-size="12.5" font-weight="800" fill="${netColor}">Net: ${fmtMoney(row.net, true)}</text>`;
+        svg += `</g>`;
+      });
+
+      svg += `</svg>`;
+      const wrap = document.getElementById("network-svg-wrap");
+      wrap.innerHTML = svg;
+
+      // Interactions
+      wrap.querySelectorAll(".actor-node").forEach(el => {
+        el.addEventListener("click", () => {
+          const aid = el.dataset.actor;
+          state.selectedActor = state.selectedActor === aid ? null : aid;
+          renderAll();
+        });
+        el.addEventListener("mouseenter", e => {
+          const aid = el.dataset.actor;
+          const row = ledgerMap[aid];
+          showTip(e, `
+            <div class="font-bold text-sm mb-1">${ACTOR_META[aid].name}</div>
+            <div class="text-[var(--muted-foreground)] mb-1">${ACTOR_META[aid].role}</div>
+            <div>Cash In: <strong>${fmtMoney(row.inc)}</strong> • Cash Out: <strong>${fmtMoney(row.out)}</strong></div>
+            <div>Net Position: <strong>${fmtMoney(row.net, true)}</strong></div>
+          `);
+        });
+        el.addEventListener("mousemove", moveTip);
+        el.addEventListener("mouseleave", hideTip);
+      });
+
+      wrap.querySelectorAll(".flow-edge").forEach(el => {
+        const edge = m.edges.find(x => x.id === el.dataset.edge);
+        el.addEventListener("mouseenter", e => {
+          showTip(e, `<div class="font-bold mb-1">${edge.label}</div><div class="text-[var(--muted-foreground)]">${edge.detail}</div>`);
+        });
+        el.addEventListener("mousemove", moveTip);
+        el.addEventListener("mouseleave", hideTip);
+      });
+
+      // Actor Detail Strip
+      const strip = document.getElementById("actor-detail-strip");
+      if (sel) {
+        const row = ledgerMap[sel];
+        strip.innerHTML = `<strong class="text-[var(--foreground)]">${ACTOR_META[sel].name}</strong> (${ACTOR_META[sel].role}): Cash In <strong class="text-[var(--foreground)]">${fmtMoney(row.inc)}</strong> &minus; Cash Out <strong class="text-[var(--foreground)]">${fmtMoney(row.out)}</strong> = <strong class="text-[var(--foreground)]">${fmtMoney(row.net, true)}</strong>. ${row.note}.`;
+      } else {
+        strip.innerHTML = `<strong class="text-[var(--foreground)]">Tip:</strong> Click any actor box (e.g., <em>PBM + Offshore GPO</em> or <em>Employer Plan</em>) to isolate only their cash inflows &amp; outflows.`;
+      }
+    }
+
+    // =========================================================================
+    // CLOSED-LOOP LEDGER TABLE
+    // =========================================================================
+    function renderLedger(m) {
+      const body = document.getElementById("ledger-body");
+      body.innerHTML = m.ledger.map(r => {
+        const meta = ACTOR_META[r.id];
+        const sel = state.selectedActor === r.id;
+        const netCls = r.net > 0
+          ? (r.id === "pbm" && m.pbmNet >= 100 ? "color:var(--c-pbm)" : "color:var(--c-savings)")
+          : (r.net < 0 ? "color:var(--c-employer)" : "color:var(--muted-foreground)");
+        return `
+          <tr data-actor="${r.id}" class="ledger-row cursor-pointer transition-colors ${sel ? "bg-[var(--secondary)]" : "hover:bg-[var(--secondary)]/60"}">
+            <td class="py-2.5 pr-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:var(${meta.colorVar})"></span>
+                <div>
+                  <div class="font-bold text-[var(--foreground)]">${meta.name}</div>
+                  <div class="text-[11px] text-[var(--muted-foreground)] leading-snug">${r.note}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-2.5 px-2 text-right font-mono tabular-nums text-[var(--muted-foreground)]">${fmtMoney(r.out)}</td>
+            <td class="py-2.5 px-2 text-right font-mono tabular-nums text-[var(--muted-foreground)]">${fmtMoney(r.inc)}</td>
+            <td class="py-2.5 pl-2 text-right font-mono tabular-nums font-bold" style="${netCls}">${fmtMoney(r.net, true)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      body.querySelectorAll(".ledger-row").forEach(tr => {
+        tr.addEventListener("click", () => {
+          const aid = tr.dataset.actor;
+          state.selectedActor = state.selectedActor === aid ? null : aid;
+          renderAll();
+        });
+      });
+
+      const sumOut = m.ledger.reduce((a, b) => a + b.out, 0);
+      const sumIn  = m.ledger.reduce((a, b) => a + b.inc, 0);
+      const sumNet = m.ledger.reduce((a, b) => a + b.net, 0);
+
+      document.getElementById("ledger-foot").innerHTML = `
+        <tr>
+          <td class="pt-3 pr-2 text-[var(--foreground)]">Zero-Sum Check (&Sigma; All Actors)</td>
+          <td class="pt-3 px-2 text-right font-mono tabular-nums text-[var(--muted-foreground)]">${fmtMoney(sumOut)}</td>
+          <td class="pt-3 px-2 text-right font-mono tabular-nums text-[var(--muted-foreground)]">${fmtMoney(sumIn)}</td>
+          <td class="pt-3 pl-2 text-right font-mono tabular-nums" style="color:var(--c-savings)">${fmtMoney(sumNet, true)} &#10003;</td>
+        </tr>
+      `;
+    }
+
+    // =========================================================================
+    // SIDE-BY-SIDE LEGACY VS TRANSPARENT COMPARISON
+    // =========================================================================
+    function renderComparison() {
+      const leg = buildModel("legacy_brand", state.phase);
+      const trn = buildModel("transparent", state.phase);
+      const phaseLabels = { coinsurance: "20% Coinsurance", deductible: "In HDHP Deductible", copay: "Flat $40 Copay" };
+      document.getElementById("comp-phase-badge").textContent = "Phase: " + phaseLabels[state.phase];
+
+      const renderCard = (m, isBest) => {
+        const rows = [
+          { label: "Total Net System Spend", val: m.netTotal, max: 625, color: isBest ? "var(--c-savings)" : "var(--c-employer)" },
+          { label: "Patient Out-of-Pocket",  val: Math.abs(m.patNet), max: 1000, color: "var(--c-patient)" },
+          { label: "PBM + Offshore GPO Take", val: m.pbmNet, max: 100, color: isBest ? "var(--c-savings)" : "var(--c-pbm)" },
+          { label: "Pharma Net Revenue",     val: m.pharmaNet, max: 625, color: "var(--c-pharma)" }
+        ];
+        return `
+          <div class="rounded-xl border p-4 space-y-3 ${isBest ? "border-emerald-500/40 bg-emerald-500/5" : "border-[var(--border)] bg-[var(--secondary)]/50"}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-sm text-[var(--foreground)]">${m.name}</div>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isBest ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-red-500/15 text-red-600 dark:text-red-400"}">
+                ${isBest ? "Saves $90/Rx (-14.4%)" : "$100 PBM/GPO Skim"}
+              </span>
+            </div>
+            <div class="space-y-2.5">
+              ${rows.map(r => `
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-[var(--muted-foreground)]">${r.label}</span>
+                    <span class="font-mono font-bold tabular-nums text-[var(--foreground)]">${fmtMoney(r.val)}</span>
+                  </div>
+                  <div class="w-full h-2.5 rounded-full bg-[var(--border)] overflow-hidden">
+                    <div class="h-full rounded-full transition-all duration-300" style="width:${Math.max(4, (r.val / r.max) * 100)}%; background:${r.color}"></div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      };
+
+      document.getElementById("comparison-bars").innerHTML = renderCard(leg, false) + renderCard(trn, true);
+    }
+
+    // =========================================================================
+    // PLAYBACK ANIMATION
+    // =========================================================================
+    function stopPlay() {
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+      }
+      state.playing = false;
+      const btn = document.getElementById("play-btn");
+      if (btn) btn.innerHTML = "&#9654; Play Step-by-Step";
+    }
+
+    document.getElementById("play-btn").addEventListener("click", () => {
+      if (state.playing) {
+        stopPlay();
+        return;
+      }
+      state.playing = true;
+      state.activeStep = 1;
+      document.getElementById("play-btn").innerHTML = "&#9724; Pause";
+      renderAll();
+      state.playTimer = setInterval(() => {
+        if (state.activeStep >= 5) {
+          stopPlay();
+          return;
+        }
+        state.activeStep += 1;
+        renderAll();
+      }, 2400);
+    });
+
+    document.querySelectorAll(".phase-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        stopPlay();
+        state.phase = btn.dataset.phase;
+        renderAll();
+      });
+    });
+
+    document.getElementById("reset-actor-btn").addEventListener("click", () => {
+      state.selectedActor = null;
+      renderAll();
+    });
+
+    // Dark / Light mode toggle
+    const themeBtn = document.getElementById("theme-toggle");
+    themeBtn.addEventListener("click", () => {
+      const isDark = document.documentElement.classList.toggle("dark");
+      themeBtn.textContent = isDark ? "Light Mode" : "Dark Mode";
+    });
+
+    function renderAll() {
+      const m = buildModel(state.scenario, state.phase);
+      renderControls();
+      renderKPIs(m);
+      renderFunnel(m);
+      renderNetwork(m);
+      renderLedger(m);
+      renderComparison();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
